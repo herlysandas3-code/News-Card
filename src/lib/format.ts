@@ -42,26 +42,8 @@ export function createBlankSettings(channelName = "Metro News 24"): ProjectSetti
       start: 2,
       duration: 6,
     },
-    intro: {
-      enabled: true,
-      kicker: "SPECIAL REPORT",
-      title: "The Evening Brief",
-      subtitle: "Top stories, live from the newsroom.",
-      duration: 3.5,
-      bgColor: "#070d19",
-      accent: "#ff4d3d",
-      textColor: "#ffffff",
-    },
-    outro: {
-      enabled: true,
-      kicker: "THANKS FOR WATCHING",
-      title: "Stay informed.",
-      subtitle: "Follow us for the stories that matter.",
-      duration: 3,
-      bgColor: "#070d19",
-      accent: "#ff4d3d",
-      textColor: "#ffffff",
-    },
+    intro: { enabled: false, url: null, name: "", duration: 0, trimStart: 0, trimEnd: 0, volume: 80, fit: "cover" },
+    outro: { enabled: false, url: null, name: "", duration: 0, trimStart: 0, trimEnd: 0, volume: 80, fit: "cover" },
     adGif: {
       enabled: false,
       url: null,
@@ -96,8 +78,8 @@ export interface TimelineInfo {
 }
 
 export function timelineFor(settings: ProjectSettings): TimelineInfo {
-  const introDur = settings.intro.enabled ? Math.max(0, settings.intro.duration) : 0;
-  const outroDur = settings.outro.enabled ? Math.max(0, settings.outro.duration) : 0;
+  const introDur = settings.intro.enabled && settings.intro.url ? Math.max(0.5, (settings.intro.trimEnd > settings.intro.trimStart ? settings.intro.trimEnd - settings.intro.trimStart : settings.intro.duration) || 0) : 0;
+  const outroDur = settings.outro.enabled && settings.outro.url ? Math.max(0.5, (settings.outro.trimEnd > settings.outro.trimStart ? settings.outro.trimEnd - settings.outro.trimStart : settings.outro.duration) || 0) : 0;
   const v = settings.video;
   let trimStart = Math.max(0, v.trimStart);
   let videoDur = 12;

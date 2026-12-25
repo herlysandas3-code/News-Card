@@ -44,10 +44,11 @@ import {
   type TimelineInfo,
 } from "../lib/format";
 import { Segmented, Spinner, Toggle } from "./ui";
+import { useUiPrefs } from "../lib/uiPrefs";
 import ExportModal from "./ExportModal";
 import StagePreview from "./editor/StagePreview";
 
-type ToolTab = "video" | "brand" | "ticker" | "lower" | "introoutro" | "ad" | "clock" | "export";
+type ToolTab = "project" | "video" | "brand" | "ticker" | "lower" | "introoutro" | "ad" | "clock" | "export" | "preview";
 type Phase = "intro" | "main" | "outro";
 
 interface Props {
@@ -61,16 +62,19 @@ interface Props {
   notify: Notify;
 }
 
-const TOOL_TABS: { id: ToolTab; label: string; icon: React.ComponentType<{ size?: number | string }> }[] = [
-  { id: "video", label: "Video", icon: Film },
-  { id: "brand", label: "Brand", icon: BadgeCheck },
-  { id: "ticker", label: "Ticker", icon: Megaphone },
-  { id: "lower", label: "Lower 3rd", icon: Captions },
-  { id: "introoutro", label: "Intro / Outro", icon: Clapperboard },
-  { id: "ad", label: "Ad GIF", icon: BadgeDollarSign },
-  { id: "clock", label: "Clock", icon: Clock3 },
-  { id: "export", label: "Export", icon: ArrowUpFromLine },
-];
+const STEP_IDS: ToolTab[] = ["project", "video", "brand", "ticker", "lower", "introoutro", "ad", "clock", "export", "preview"];
+const STEP_ICONS: Record<ToolTab, React.ComponentType<{ size?: number | string }>> = {
+  project: Save,
+  video: Film,
+  brand: BadgeCheck,
+  ticker: Megaphone,
+  lower: Captions,
+  introoutro: Clapperboard,
+  ad: BadgeDollarSign,
+  clock: Clock3,
+  export: ArrowUpFromLine,
+  preview: Play,
+};
 
 const ASPECT_OPTIONS = ["16:9", "9:16", "1:1", "4:5", "4:3"];
 
@@ -161,7 +165,7 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [planError, setPlanError] = useState("");
-  const [tab, setTab] = useState<ToolTab>("video");
+  const [tab, setTab] = useState<ToolTab>("project");
   const [exportConfig, setExportConfig] = useState<ExportConfig>({ format: "mp4", width: 1280, height: 720, fps: 30, quality: "standard" });
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -175,9 +179,11 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
   const [starting, setStarting] = useState(false);
   const [exportError, setExportError] = useState("");
   const [nowTick, setNowTick] = useState(() => Date.now());
+  const { t } = useUiPrefs();
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
+  const uploadTargetRef = useRef<"video" | "intro" | "outro">("video");
   const logoInputRef = useRef<HTMLInputElement>(null);
   const gifInputRef = useRef<HTMLInputElement>(null);
   const timeRef = useRef(0);
@@ -371,7 +377,7 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
   };
 
   /* ---------- uploads ---------- */
-  const uploadVideo = async (file: File) => {
+  const uploadVideo = async (file: File, target: "video" | "intro" | "outro" = "video") => {
     setDragOver(false);
     const ext = file.name.split(".").pop()?.toLowerCase() || "";
     if (!["mp4", "webm", "mov", "m4v"].includes(ext)) {
@@ -387,14 +393,16 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
     try {
       const res = await api.upload("video", file, setUploadProgress);
       mutate((draft) => {
-        draft.video.url = res.url;
-        draft.video.name = res.name;
-        draft.video.duration = Math.round((res.duration || 0) * 100) / 100;
-        draft.video.trimStart = 0;
-        draft.video.trimEnd = draft.video.duration;
-        if (draft.video.volume === undefined || draft.video.volume === null) draft.video.volume = 80;
+        const v = draft[target];
+        v.url = res.url;
+        v.name = res.name;
+        v.duration = Math.round((res.duration || 0) * 100) / 100;
+        v.trimStart = 0;
+        v.trimEnd = v.duration;
+        if (v.volume === undefined || v.volume === null) v.volume = 80;
+        if ("enabled" in v) (v as { enabled: boolean }).enabled = true;
       });
-      resetPlayback();
+      if (target === "video") resetPlayback();
       notify("Video imported. Trim it, then play the preview.", "success");
     } catch (err) {
       notify(err instanceof ApiError ? err.message : "Video upload failed. Try again.", "error");
@@ -657,15 +665,33 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
         {/* ------------------------------- Left tools ------------------------------- */}
         <aside className="tool-side">
           <div className="tool-tabs" role="tablist" aria-label="Editing tools">
-            {TOOL_TABS.map(({ id, label, icon: Icon }) => (
-              <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}>
-                <Icon size={17} />
-                <span>{label}</span>
-              </button>
-            ))}
+            {STEP_IDS.map((id) => {
+              const Icon = STEP_ICONS[id];
+              return (
+                <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}>
+                  <Icon size={17} />
+                  <span>{t(id)}</span>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="tool-body" key={tab}>
+                    <div className="tool-body" key={tab}>
+
+            {tab === "project" && (
+              <>
+                <PanelHead title="Project" text="Name your bulletin and manage your workspace." />
+                <div className="field">
+                  <span>Project name</span>
+                  <input value={name} onChange={(e) => { setName(e.target.value); setDirty(true); }} placeholder="Evening Bulletin — Dec 25" />
+                </div>
+                <p className="field-hint">Use Projects to open an existing bulletin or create a new one. Save to keep your changes.</p>
+                <button type="button" className="btn btn-primary btn-block" onClick={() => void handleSave()} disabled={saving}>
+                  {saving ? <Loader2 size={15} className="spin" /> : <Save size={15} />} {saving ? "Saving…" : "Save project"}
+                </button>
+              </>
+            )}
+
             {tab === "video" && (
               <>
                 <PanelHead title="Video source" text="Import your footage, trim the usable part and set its audio level." />
@@ -695,7 +721,7 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
                         <span className="drop-icon"><UploadCloud size={26} /></span>
                         <b>Drop a video here or browse</b>
                         <p>MP4, WebM, MOV or M4V · up to 300 MB</p>
-                        <button type="button" className="btn btn-primary btn-sm" onClick={() => videoInputRef.current?.click()}>
+                        <button type="button" className="btn btn-primary btn-sm" onClick={() => { uploadTargetRef.current = "video"; videoInputRef.current?.click(); }}>
                           <Film size={15} /> Import video
                         </button>
                         <small>MP4 (H.264) and WebM preview best in browsers. Every supported input renders on the server.</small>
@@ -732,7 +758,7 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
                       <span>Fit video to frame</span>
                       <Segmented value={settings.video.fit} options={[{ value: "cover", label: "Fill frame" }, { value: "contain", label: "Fit inside" }]} onChange={(v) => mutate((d) => { d.video.fit = v; })} />
                     </div>
-                    <button type="button" className="btn btn-outline btn-block" onClick={() => videoInputRef.current?.click()} disabled={uploadKind === "video"}>
+                    <button type="button" className="btn btn-outline btn-block" onClick={() => { uploadTargetRef.current = "video"; videoInputRef.current?.click(); }} disabled={uploadKind === "video"}>
                       <UploadCloud size={15} /> Replace video
                     </button>
                   </>
@@ -880,44 +906,53 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
 
             {tab === "introoutro" && (
               <>
-                <PanelHead title="Intro & outro cards" text="Wrap your bulletin with branded opening and closing title cards." />
+                <PanelHead title="Intro & outro videos" text="Import opening and closing clips. They play before and after your main video." />
                 {(["intro", "outro"] as const).map((kind) => {
                   const cfg = settings[kind];
                   return (
-                    <div key={kind} className={`sub-card ${cfg.enabled ? "" : "off"}`}>
+                    <div key={kind} className={`sub-card ${cfg.enabled && cfg.url ? "" : "off"}`}>
                       <div className="sub-card-head">
                         <div>
-                          <b>{kind === "intro" ? "Intro card" : "Outro card"}</b>
+                          <b>{kind === "intro" ? "Intro video" : "Outro video"}</b>
                           <small>{kind === "intro" ? "Plays before the main video." : "Plays after the main video."}</small>
                         </div>
-                        <Toggle checked={cfg.enabled} onChange={(v) => mutate((d) => { d[kind].enabled = v; })} />
+                        <Toggle checked={cfg.enabled} onChange={(v) => mutate((d) => { d[kind].enabled = v; })} disabled={!cfg.url} />
                       </div>
-                      {cfg.enabled && (
+                      {!cfg.url ? (
+                        <div className="dropzone compact">
+                          <span className="drop-icon"><UploadCloud size={22} /></span>
+                          <b>Drop a video here or browse</b>
+                          <p>MP4, WebM, MOV or M4V</p>
+                          <button type="button" className="btn btn-primary btn-sm" onClick={() => {
+                            uploadTargetRef.current = kind;
+                            videoInputRef.current?.click();
+                          }}>
+                            <Film size={15} /> Import {kind === "intro" ? "intro" : "outro"}
+                          </button>
+                        </div>
+                      ) : (
                         <>
-                          <label className="field">
-                            <span>Kicker</span>
-                            <input value={cfg.kicker} maxLength={44} onChange={(e) => mutate((d) => { d[kind].kicker = e.target.value; })} placeholder={kind === "intro" ? "SPECIAL REPORT" : "THANKS FOR WATCHING"} />
-                          </label>
-                          <label className="field">
-                            <span>Title</span>
-                            <input value={cfg.title} maxLength={80} onChange={(e) => mutate((d) => { d[kind].title = e.target.value; })} />
-                          </label>
-                          <label className="field">
-                            <span>Subtitle</span>
-                            <textarea rows={2} maxLength={170} value={cfg.subtitle} onChange={(e) => mutate((d) => { d[kind].subtitle = e.target.value; })} />
-                          </label>
-                          <RangeInput label="Duration" value={cfg.duration} min={0.5} max={10} step={0.5} onChange={(v) => mutate((d) => { d[kind].duration = v; })} display={`${cfg.duration.toFixed(1)}s`} />
-                          <div className="color-grid three">
-                            <ColorInput label="Text" value={cfg.textColor} onChange={(v) => mutate((d) => { d[kind].textColor = v; })} />
-                            <ColorInput label="Background" value={cfg.bgColor} onChange={(v) => mutate((d) => { d[kind].bgColor = v; })} />
-                            <ColorInput label="Accent" value={cfg.accent} onChange={(v) => mutate((d) => { d[kind].accent = v; })} />
+                          <div className="video-card">
+                            <div className="video-thumb"><Film size={20} /></div>
+                            <div className="video-meta">
+                              <b title={cfg.name}>{cfg.name || "Imported video"}</b>
+                              <span>{(cfg.trimEnd - cfg.trimStart || cfg.duration).toFixed(1)}s in timeline</span>
+                            </div>
+                            <button className="icon-btn" onClick={() => mutate((d) => { d[kind].url = null; d[kind].name = ""; d[kind].duration = 0; d[kind].trimStart = 0; d[kind].trimEnd = 0; d[kind].enabled = false; })} title="Remove video" aria-label="Remove video"><Trash2 size={16} /></button>
+                          </div>
+                          <RangeInput label="Trim in" value={cfg.trimStart} min={0} max={Math.max(0, cfg.duration - 0.5)} step={0.1} onChange={(v) => mutate((d) => { d[kind].trimStart = v; })} display={`${cfg.trimStart.toFixed(1)}s`} />
+                          <RangeInput label="Trim out" value={cfg.trimEnd || cfg.duration} min={Math.min(cfg.duration, cfg.trimStart + 0.5)} max={cfg.duration} step={0.1} onChange={(v) => mutate((d) => { d[kind].trimEnd = v; })} display={`${(cfg.trimEnd || cfg.duration).toFixed(1)}s`} />
+                          <RangeInput label="Volume" value={cfg.volume} min={0} max={100} step={1} onChange={(v) => mutate((d) => { d[kind].volume = v; })} display={`${cfg.volume}%`} />
+                          <div className="field">
+                            <span>Fit video to frame</span>
+                            <Segmented value={cfg.fit} options={[{ value: "cover", label: "Fill frame" }, { value: "contain", label: "Fit inside" }]} onChange={(v) => mutate((d) => { d[kind].fit = v; })} />
                           </div>
                         </>
                       )}
                     </div>
                   );
                 })}
-                <p className="field-hint">The channel logo, ticker, clock and watermark stay on top of intro and outro cards.</p>
+                <p className="field-hint">Intro and outro clips are concatenated around your main video in the export. Enable each after importing.</p>
               </>
             )}
 
@@ -1096,7 +1131,8 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
           </div>
         </aside>
 
-        {/* ------------------------------- Preview column ------------------------------- */}
+        {/* ------------------------------- Preview column (only on Preview tab) ------------------------------- */}
+        {tab === "preview" && (
         <section className="preview-col">
           <div className="stage-bar">
             <div className="aspect-switch" role="group" aria-label="Preview frame shape">
@@ -1140,7 +1176,7 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
                 onLoadedMetadata={onLoadedMetadata}
                 watermark={Boolean(ctx.plan?.watermark)}
                 uploadingVideo={uploadKind === "video"}
-                onPickVideo={() => videoInputRef.current?.click()}
+                onPickVideo={() => { uploadTargetRef.current = "video"; videoInputRef.current?.click(); }}
               />
             </div>
           </div>
@@ -1155,7 +1191,7 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
                 <b>{time.toFixed(1)}s</b>
                 <span>/ {total.toFixed(1)}s</span>
               </div>
-              <span className={`phase-chip phase-${phase}`}>{phase === "intro" ? "Intro card" : phase === "main" ? (settings.video.url ? "Main video" : "Studio backdrop") : "Outro card"}</span>
+              <span className={`phase-chip phase-${phase}`}>{phase === "intro" ? "Intro video" : phase === "main" ? (settings.video.url ? "Main video" : "Studio backdrop") : "Outro video"}</span>
             </div>
             <div className="transport-right">
               <span className="shortcut-hint"><kbd>Space</kbd> play · <kbd>Ctrl</kbd>+<kbd>S</kbd> save</span>
@@ -1211,6 +1247,7 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
             </div>
           </div>
         </section>
+        )}
       </div>
 
       {/* Hidden upload inputs */}
@@ -1222,7 +1259,7 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = "";
-          if (file) void uploadVideo(file);
+          if (file) void uploadVideo(file, uploadTargetRef.current);
         }}
       />
       <input

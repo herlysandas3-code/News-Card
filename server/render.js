@@ -236,8 +236,8 @@ export const DEFAULT_SETTINGS = {
     start: 2.5,
     duration: 6,
   },
-  intro: { enabled: true, kicker: "SPECIAL REPORT", title: "The Evening Brief", subtitle: "Top stories, live from the newsroom.", duration: 3.5, bgColor: "#070d19", accent: "#ff4d3d", textColor: "#ffffff" },
-  outro: { enabled: true, kicker: "THANKS FOR WATCHING", title: "Stay informed.", subtitle: "Follow us for the stories that matter.", duration: 3, bgColor: "#070d19", accent: "#ff4d3d", textColor: "#ffffff" },
+  intro: { enabled: false, url: null, name: "", duration: 0, trimStart: 0, trimEnd: 0, volume: 80, fit: "cover" },
+  outro: { enabled: false, url: null, name: "", duration: 0, trimStart: 0, trimEnd: 0, volume: 80, fit: "cover" },
   adGif: { enabled: false, url: null, name: "", position: "top-right", width: 22, start: 2, duration: 8, opacity: 92 },
   clock: { enabled: true, format: "24h", showDate: true, showSeconds: true, position: "bottom-right", textColor: "#ffffff", bgColor: "#0a111d", useIpTime: true, timezone: "UTC" },
 };
@@ -302,24 +302,24 @@ export function normalizeSettings(raw) {
       duration: round2(num(lt.duration, 6, 0.5, 120)),
     },
     intro: {
-      enabled: bool(i.enabled, true),
-      kicker: str(i.kicker, d.intro.kicker, 44),
-      title: str(i.title, d.intro.title, 80),
-      subtitle: str(i.subtitle, d.intro.subtitle, 170),
-      duration: round2(num(i.duration, 3.5, 0.5, 20)),
-      bgColor: hexColor(i.bgColor, d.intro.bgColor),
-      accent: hexColor(i.accent, d.intro.accent),
-      textColor: hexColor(i.textColor, d.intro.textColor),
+      enabled: bool(i.enabled, false),
+      url: typeof i.url === "string" && i.url.startsWith("/uploads/") ? i.url : null,
+      name: str(i.name, "", 160),
+      duration: round2(num(i.duration, 0, 0, 86400)),
+      trimStart: round2(num(i.trimStart, 0, 0, 86400)),
+      trimEnd: round2(num(i.trimEnd, 0, 0, 86400)),
+      volume: Math.round(num(i.volume, 80, 0, 100)),
+      fit: i.fit === "contain" ? "contain" : "cover",
     },
     outro: {
-      enabled: bool(o.enabled, true),
-      kicker: str(o.kicker, d.outro.kicker, 44),
-      title: str(o.title, d.outro.title, 80),
-      subtitle: str(o.subtitle, d.outro.subtitle, 170),
-      duration: round2(num(o.duration, 3, 0.5, 20)),
-      bgColor: hexColor(o.bgColor, d.outro.bgColor),
-      accent: hexColor(o.accent, d.outro.accent),
-      textColor: hexColor(o.textColor, d.outro.textColor),
+      enabled: bool(o.enabled, false),
+      url: typeof o.url === "string" && o.url.startsWith("/uploads/") ? o.url : null,
+      name: str(o.name, "", 160),
+      duration: round2(num(o.duration, 0, 0, 86400)),
+      trimStart: round2(num(o.trimStart, 0, 0, 86400)),
+      trimEnd: round2(num(o.trimEnd, 0, 0, 86400)),
+      volume: Math.round(num(o.volume, 80, 0, 100)),
+      fit: o.fit === "contain" ? "contain" : "cover",
     },
     adGif: {
       enabled: bool(a.enabled, false),
@@ -915,8 +915,10 @@ export function probeMedia(file) {
 }
 
 export function computeTimeline(settings, sourceMeta) {
-  const introDur = settings.intro.enabled ? settings.intro.duration : 0;
-  const outroDur = settings.outro.enabled ? settings.outro.duration : 0;
+  const intro = settings.intro || {};
+  const outro = settings.outro || {};
+  const introDur = intro.enabled && intro.url ? Math.max(0.5, (intro.trimEnd > intro.trimStart ? intro.trimEnd - intro.trimStart : intro.duration) || 0) : 0;
+  const outroDur = outro.enabled && outro.url ? Math.max(0.5, (outro.trimEnd > outro.trimStart ? outro.trimEnd - outro.trimStart : outro.duration) || 0) : 0;
   let trimStart = Math.max(0, settings.video.trimStart);
   let videoDur;
   if (settings.video.url && sourceMeta && sourceMeta.duration > 0) {
@@ -964,6 +966,8 @@ export async function renderProject(opts) {
     videoPath,
     adGifPath,
     logoPath,
+    introPath,
+    outroPath,
     watermark,
     outPath,
     workDir,
@@ -977,6 +981,8 @@ export async function renderProject(opts) {
   const total = round2(totalDuration);
   const baseEpoch = Date.now();
   const meta = probeMedia(videoPath) || sourceMeta || null;
+  const introMeta = introPath && fs.existsSync(introPath) ? probeMedia(introPath) : null;
+  const outroMeta = outroPath && fs.existsSync(outroPath) ? probeMedia(outroPath) : null;
   const timeline = computeTimeline(settings, settings.video.url && meta && meta.duration > 0 ? meta : null);
   const q = QUALITY_MAP[quality] || QUALITY_MAP.standard;
 
@@ -994,16 +1000,7 @@ export async function renderProject(opts) {
   const bgAsset = await makeStudioBackground(W, H);
   await write("studio.png", bgAsset);
 
-  let introAsset = null;
-  if (settings.intro.enabled) {
-    introAsset = await makeIntroCard(settings.intro, W, H, "intro");
-    await write("intro.png", introAsset);
-  }
-  let outroAsset = null;
-  if (settings.outro.enabled) {
-    outroAsset = await makeIntroCard(settings.outro, W, H, "outro");
-    await write("outro.png", outroAsset);
-  }
+  // intro/outro are now imported videos; no card assets needed.
 
   const logoAsset = await makeLogoLockup({ channel: settings.channel, logoPath, W, H });
   await write("logo.png", logoAsset);
@@ -1044,13 +1041,20 @@ export async function renderProject(opts) {
 
   onProgress(9, "Building timeline");
 
-  // Intro segment
-  if (settings.intro.enabled && introAsset) {
+  // Intro segment (imported video)
+  if (settings.intro.enabled && settings.intro.url && introPath && fs.existsSync(introPath)) {
     const d = timeline.introDur;
-    const idx = addLoopImage(files["intro.png"], d);
-    const fadeDur = Math.min(0.35, d / 3);
-    filter.push(`[${idx}:v]fps=${fps},scale=${W}:${H},setsar=1,format=yuv420p,trim=duration=${d},setpts=PTS-STARTPTS,fade=t=in:st=0:d=${fadeDur},fade=t=out:st=${round2(d - fadeDur)}:d=${fadeDur}[v_intro]`);
-    if (withAudio) filter.push(`anullsrc=channel_layout=stereo:sample_rate=48000,atrim=duration=${d},asetpts=PTS-STARTPTS,${aFmt}[a_intro]`);
+    const trimStart = settings.intro.trimStart;
+    const idx = addInput(["-ss", String(trimStart), "-t", String(d), "-i", introPath]);
+    const fit = settings.intro.fit === "contain" ? `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=0x070c17` : `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`;
+    filter.push(`[${idx}:v]setpts=PTS-STARTPTS,fps=${fps},${fit},setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=${d + 1},trim=duration=${d},setpts=PTS-STARTPTS[v_intro]`);
+    if (withAudio) {
+      if (introMeta && introMeta.hasAudio && settings.intro.volume > 0) {
+        filter.push(`[${idx}:a]aresample=async=1:first_pts=0,volume=${round2(settings.intro.volume / 100)},${aFmt},apad,atrim=duration=${d},asetpts=PTS-STARTPTS[a_intro]`);
+      } else {
+        filter.push(`anullsrc=channel_layout=stereo:sample_rate=48000,atrim=duration=${d},asetpts=PTS-STARTPTS,${aFmt}[a_intro]`);
+      }
+    }
     segments.push({ v: "v_intro", a: "a_intro" });
   }
 
@@ -1077,13 +1081,20 @@ export async function renderProject(opts) {
     segments.push({ v: "v_main", a: "a_main" });
   }
 
-  // Outro segment
-  if (settings.outro.enabled && outroAsset) {
+  // Outro segment (imported video)
+  if (settings.outro.enabled && settings.outro.url && outroPath && fs.existsSync(outroPath)) {
     const d = timeline.outroDur;
-    const idx = addLoopImage(files["outro.png"], d);
-    const fadeDur = Math.min(0.35, d / 3);
-    filter.push(`[${idx}:v]fps=${fps},scale=${W}:${H},setsar=1,format=yuv420p,trim=duration=${d},setpts=PTS-STARTPTS,fade=t=in:st=0:d=${fadeDur},fade=t=out:st=${round2(d - fadeDur)}:d=${fadeDur}[v_outro]`);
-    if (withAudio) filter.push(`anullsrc=channel_layout=stereo:sample_rate=48000,atrim=duration=${d},asetpts=PTS-STARTPTS,${aFmt}[a_outro]`);
+    const trimStart = settings.outro.trimStart;
+    const idx = addInput(["-ss", String(trimStart), "-t", String(d), "-i", outroPath]);
+    const fit = settings.outro.fit === "contain" ? `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=0x070c17` : `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`;
+    filter.push(`[${idx}:v]setpts=PTS-STARTPTS,fps=${fps},${fit},setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=${d + 1},trim=duration=${d},setpts=PTS-STARTPTS[v_outro]`);
+    if (withAudio) {
+      if (outroMeta && outroMeta.hasAudio && settings.outro.volume > 0) {
+        filter.push(`[${idx}:a]aresample=async=1:first_pts=0,volume=${round2(settings.outro.volume / 100)},${aFmt},apad,atrim=duration=${d},asetpts=PTS-STARTPTS[a_outro]`);
+      } else {
+        filter.push(`anullsrc=channel_layout=stereo:sample_rate=48000,atrim=duration=${d},asetpts=PTS-STARTPTS,${aFmt}[a_outro]`);
+      }
+    }
     segments.push({ v: "v_outro", a: "a_outro" });
   }
 

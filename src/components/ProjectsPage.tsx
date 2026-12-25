@@ -22,14 +22,14 @@ export function ProjectThumb({ project, className = "" }: { project: Project; cl
   const s = project.settings;
   const c = s.channel;
   const accent = c.accent || "#ff4d3d";
-  const title = s.intro?.title || project.name;
+  const title = project.name;
   const logoExt = (c.logoUrl || "").split(".").pop()?.toLowerCase() || "";
   return (
     <div
       className={`project-thumb ${className}`}
       style={{
         background: `linear-gradient(135deg, color-mix(in srgb, ${accent} 20%, #0b1322) 0%, #0b1322 46%, #060b14 100%)`,
-        color: s.intro?.textColor || "#ffffff",
+        color: "#ffffff",
       }}
     >
       <div className="pt-dots" />
@@ -48,7 +48,7 @@ export function ProjectThumb({ project, className = "" }: { project: Project; cl
         </span>
         <span className="pt-channel">{c.name || "News Channel"}</span>
       </div>
-      <div className="pt-kicker" style={{ color: accent }}>{s.intro?.kicker || "SPECIAL REPORT"}</div>
+      <div className="pt-kicker" style={{ color: accent }}>SPECIAL REPORT</div>
       <div className="pt-title">{title}</div>
       <div className="pt-rule" style={{ background: accent }} />
       <div className="pt-lt" style={{ background: hexToRgbString(s.lowerThird?.bgColor || "#0a111d", 0.92) }}>

@@ -4,6 +4,9 @@ import {
   CreditCard,
   FolderKanban,
   LogOut,
+  Moon,
+  Sun,
+  Languages,
   Users,
   ChevronRight,
   AlertTriangle,
@@ -18,6 +21,7 @@ import ProjectsPage from "./components/ProjectsPage";
 import Studio from "./components/Studio";
 import TeamPage from "./components/TeamPage";
 import { BrandMark, Spinner, ToastHost, useToasts } from "./components/ui";
+import { UiPrefsProvider, useUiPrefs } from "./lib/uiPrefs";
 
 type View = "studio" | "projects" | "billing" | "team";
 
@@ -58,6 +62,7 @@ function WorkspaceApp({
   const [projectsError, setProjectsError] = useState("");
   const [timeInfo, setTimeInfo] = useState<TimeInfo | null>(null);
   const [initialCycle, setInitialCycle] = useState<"monthly" | "yearly">("monthly");
+  const { theme, setTheme, lang, setLang, t } = useUiPrefs();
   const draftCounter = useRef(0);
 
   const makeDraft = useCallback((): Project => {
@@ -218,6 +223,13 @@ function WorkspaceApp({
           </div>
         </div>
         <div className="topbar-right">
+          <button className="icon-btn" onClick={() => setLang(lang === "en" ? "bn" : "en")} title="Switch language" aria-label="Switch language">
+            <Languages size={17} />
+            <span style={{ fontSize: 11, marginLeft: 2 }}>{lang.toUpperCase()}</span>
+          </button>
+          <button className="icon-btn" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} title="Switch theme" aria-label="Switch theme">
+            {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
           <button className="plan-chip" onClick={() => openBilling()} title="View plan and billing">
             <i className={`plan-dot status-${ctx.status}`} />
             <span><b>{plan?.name || "Starter"}</b> plan</span>

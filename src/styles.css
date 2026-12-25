@@ -1006,3 +1006,26 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius
   .workspace-main.is-studio { overflow-y: auto !important; -webkit-overflow-scrolling: touch; }
   .studio { overflow: visible; height: auto; min-height: 100%; }
 }
+
+:root[data-theme="light"] {
+  --bg: #f4f6fa;
+  --bg-2: #eef1f7;
+  --panel: #ffffff;
+  --panel-2: #f7f9fc;
+  --panel-3: #eef2f8;
+  --line: rgba(15, 23, 42, 0.12);
+  --line-strong: rgba(15, 23, 42, 0.22);
+  --text: #0f172a;
+  --muted: #475569;
+  --dim: #94a3b8;
+  --accent: #ff4d3d;
+  --accent-2: #ff8a3d;
+  --accent-soft: rgba(255, 77, 61, 0.12);
+  --success: #10b981;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --blue: #0284c7;
+  --violet: #7c3aed;
+  --shadow: 0 12px 40px rgba(15, 23, 42, 0.12);
+  color-scheme: light;
+}

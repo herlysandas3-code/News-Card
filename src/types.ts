@@ -50,23 +50,23 @@ export interface ProjectSettings {
   };
   intro: {
     enabled: boolean;
-    kicker: string;
-    title: string;
-    subtitle: string;
+    url: string | null;
+    name: string;
     duration: number;
-    bgColor: string;
-    accent: string;
-    textColor: string;
+    trimStart: number;
+    trimEnd: number;
+    volume: number;
+    fit: "cover" | "contain";
   };
   outro: {
     enabled: boolean;
-    kicker: string;
-    title: string;
-    subtitle: string;
+    url: string | null;
+    name: string;
     duration: number;
-    bgColor: string;
-    accent: string;
-    textColor: string;
+    trimStart: number;
+    trimEnd: number;
+    volume: number;
+    fit: "cover" | "contain";
   };
   adGif: {
     enabled: boolean;

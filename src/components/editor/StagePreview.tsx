@@ -30,60 +30,6 @@ interface Props {
   onPickVideo?: () => void;
 }
 
-function BroadcastCard({ cfg, variant }: { cfg: ProjectSettings["intro"]; variant: "intro" | "outro" }) {
-  const accent = cfg.accent;
-  const accentLight = `color-mix(in srgb, ${accent} 72%, #ffffff)`;
-  const accentDark = `color-mix(in srgb, ${accent} 45%, #000000)`;
-  const bg = cfg.bgColor;
-  const text = cfg.textColor;
-  const maxW = 1632;
-  const kickerSize = 31.68;
-  const titleFit = fitTextLines(cfg.title || " ", maxW, 165.12, 88.32, 3, 800, "Barlow");
-  const subSize = 48.96;
-  const subLines = cfg.subtitle ? clampTextLines(wrapTextRaw(cfg.subtitle, maxW * 0.84, subSize, 500, "Barlow"), 3, maxW * 0.84, subSize, 500, "Barlow") : [];
-  const kicker = (cfg.kicker || (variant === "intro" ? "SPECIAL REPORT" : "THANKS FOR WATCHING")).toUpperCase();
-  const pill = variant === "intro" ? "ON AIR" : "FOLLOW US";
-  const style = {
-    "--bc-accent": accent,
-    "--bc-text": text,
-    background: `linear-gradient(135deg, color-mix(in srgb, ${accent} 16%, ${bg}) 0%, ${bg} 48%, color-mix(in srgb, ${bg} 55%, #000000) 100%)`,
-  } as React.CSSProperties;
-  return (
-    <div className="bcard" style={style} aria-hidden="true">
-      <div className="bcard-dots" />
-      <div className="bcard-lines" />
-      <div className="bcard-orb" />
-      <div className="bcard-ring r1" />
-      <div className="bcard-ring r2" />
-      <div className="bcard-slash s1" style={{ background: `linear-gradient(135deg, ${accentLight}, ${accent} 50%, ${accentDark})` }} />
-      <div className="bcard-slash s2" />
-      <div className="bcard-corner" style={{ background: accentDark }} />
-      <div className="bcard-beam" />
-      <div className="bcard-leftbar" style={{ background: accent }} />
-      <div className="bcard-onair">
-        <i style={{ background: accent }} />
-        {pill}
-      </div>
-      <div className="bcard-content">
-        <div className="bcard-kicker" style={{ color: accent, fontSize: cssSize(kickerSize), letterSpacing: "0.11em", lineHeight: 1.35, marginBottom: cssSize(42.24) }}>{kicker}</div>
-        <div className="bcard-title" style={{ color: text, fontSize: cssSize(titleFit.size), lineHeight: 0.98 }}>
-          {titleFit.lines.map((line, i) => (
-            <div key={i}>{line || "\u00A0"}</div>
-          ))}
-        </div>
-        <div className="bcard-rule" style={{ background: accent, width: "13.5cqw", height: "0.35cqw", marginTop: cssSize(38.4), marginBottom: cssSize(42.24) }} />
-        {subLines.length > 0 && (
-          <div className="bcard-sub" style={{ color: text, fontSize: cssSize(subSize), lineHeight: 1.34, maxWidth: "84%" }}>
-            {subLines.map((line, i) => (
-              <div key={i}>{line || "\u00A0"}</div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
 function LogoOverlay({ settings }: { settings: ProjectSettings }) {
   const c = settings.channel;
   const sizeFactor = c.size / 100;
@@ -288,14 +234,19 @@ function ClockOverlay({ settings, clockMs, timezone, tickerBottomBarQ }: { setti
 
 export default function StagePreview(props: Props) {
   const { settings, width, height, time, phase, clockMs, timezone, videoRef, videoError, onVideoError, onLoadedMetadata, watermark, uploadingVideo, onPickVideo } = props;
-  const showIntro = phase === "intro" && settings.intro.enabled;
-  const showOutro = phase === "outro" && settings.outro.enabled;
+  const introVideo = Boolean(settings.intro.enabled && settings.intro.url);
+  const outroVideo = Boolean(settings.outro.enabled && settings.outro.url);
+  const showIntro = phase === "intro" && introVideo;
+  const showOutro = phase === "outro" && outroVideo;
   const showVideoArea = !showIntro && !showOutro;
   const hasVideo = Boolean(settings.video.url) && !videoError;
   const showFallback = showVideoArea && !hasVideo;
+  const stageSrc = showIntro ? settings.intro.url! : showOutro ? settings.outro.url! : (settings.video.url || undefined);
+  const stageFit = showIntro ? settings.intro.fit : showOutro ? settings.outro.fit : settings.video.fit;
+  const stageHasVideo = showIntro || showOutro || (Boolean(settings.video.url) && !videoError);
   const tl = useMemo(() => {
-    const introDur = settings.intro.enabled ? settings.intro.duration : 0;
-    const outroDur = settings.outro.enabled ? settings.outro.duration : 0;
+    const introDur = settings.intro.enabled && settings.intro.url ? Math.max(0.5, (settings.intro.trimEnd > settings.intro.trimStart ? settings.intro.trimEnd - settings.intro.trimStart : settings.intro.duration) || 0) : 0;
+    const outroDur = settings.outro.enabled && settings.outro.url ? Math.max(0.5, (settings.outro.trimEnd > settings.outro.trimStart ? settings.outro.trimEnd - settings.outro.trimStart : settings.outro.duration) || 0) : 0;
     let videoDur = 12;
     if (settings.video.url) {
       const known = settings.video.duration > 0 ? settings.video.duration : Math.max(0.5, settings.video.trimEnd);
@@ -315,13 +266,11 @@ export default function StagePreview(props: Props) {
       className="stage"
       style={{ "--ar": width / height, background: "#050a12" } as React.CSSProperties}
     >
-      <BroadcastCardSafe settings={settings} phase={phase} />
-
       <video
         ref={videoRef}
         className="stage-video"
-        src={settings.video.url || undefined}
-        style={{ objectFit: settings.video.fit, opacity: showVideoArea && hasVideo ? 1 : 0 }}
+        src={stageSrc}
+        style={{ objectFit: stageFit, opacity: stageHasVideo ? 1 : 0 }}
         playsInline
         preload="metadata"
         onError={onVideoError}
@@ -375,10 +324,3 @@ export default function StagePreview(props: Props) {
     </div>
   );
 }
-
-function BroadcastCardSafe({ settings, phase }: { settings: ProjectSettings; phase: Phase }) {
-  if (phase === "intro" && settings.intro.enabled) return <BroadcastCard cfg={settings.intro} variant="intro" />;
-  if (phase === "outro" && settings.outro.enabled) return <BroadcastCard cfg={settings.outro} variant="outro" />;
-  return null;
-}
-

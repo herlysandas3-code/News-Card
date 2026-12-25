@@ -815,6 +815,10 @@ async function runExportJob(id) {
     const adGifPath = settings.adGif.enabled ? uploadPathFor(settings.adGif.url, row.tenant_id) : null;
     if (settings.adGif.enabled && !adGifPath) throw new Error("The ad GIF file is missing. Upload it again.");
     const logoPath = uploadPathFor(settings.channel.logoUrl, row.tenant_id);
+    const introPath = settings.intro.enabled && settings.intro.url ? uploadPathFor(settings.intro.url, row.tenant_id) : null;
+    if (settings.intro.enabled && settings.intro.url && !introPath) throw new Error("The intro video file is missing. Import it again.");
+    const outroPath = settings.outro.enabled && settings.outro.url ? uploadPathFor(settings.outro.url, row.tenant_id) : null;
+    if (settings.outro.enabled && settings.outro.url && !outroPath) throw new Error("The outro video file is missing. Import it again.");
     const timeline = computeTimeline(settings, sourceMeta);
 
     setProgress.run("rendering", 2, "Preparing graphics", id);
@@ -842,6 +846,8 @@ async function runExportJob(id) {
       videoPath,
       adGifPath,
       logoPath,
+      introPath,
+      outroPath,
       watermark: plan.watermark,
       outPath,
       workDir,
