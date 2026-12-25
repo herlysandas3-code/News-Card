@@ -367,7 +367,7 @@ const DEMO_PROJECT_SETTINGS = {
     showLabel: true,
     speed: 2,
     direction: "left",
-    position: "top",
+    position: "bottom",
     bgColor: "#111827",
     textColor: "#ffffff",
     accent: "#3b82f6",
@@ -397,7 +397,7 @@ const DEMO_PROJECT_SETTINGS = {
     opacity: 92,
   },
   clock: {
-    enabled: false,
+    enabled: true,
     format: "24h",
     showDate: true,
     showSeconds: true,

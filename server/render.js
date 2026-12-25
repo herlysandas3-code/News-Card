@@ -224,7 +224,7 @@ export const DEFAULT_SETTINGS = {
     textColor: "#ffffff",
     accent: "#ff4d3d",
     fontSize: 31,
-    showClock: false,
+    showClock: true,
     clockSide: "left",
   },
   ticker2: {
@@ -234,7 +234,7 @@ export const DEFAULT_SETTINGS = {
     showLabel: true,
     speed: 2,
     direction: "left",
-    position: "top",
+    position: "bottom",
     bgColor: "#111827",
     textColor: "#ffffff",
     accent: "#3b82f6",
@@ -305,7 +305,7 @@ export function normalizeSettings(raw) {
       textColor: hexColor(t.textColor, d.ticker.textColor),
       accent: hexColor(t.accent, d.ticker.accent),
       fontSize: Math.round(num(t.fontSize, 31, 20, 64)),
-      showClock: bool(t.showClock, false),
+      showClock: bool(t.showClock, true),
       clockSide: t.clockSide === "right" ? "right" : "left",
     },
     ticker2: {
@@ -315,7 +315,7 @@ export function normalizeSettings(raw) {
       showLabel: bool(t2.showLabel, true),
       speed: Math.round(num(t2.speed, 2, 1, 5)),
       direction: t2.direction === "right" ? "right" : "left",
-      position: t2.position === "top" ? "top" : "bottom",
+      position: t.position === "top" ? "top" : "bottom",
       bgColor: hexColor(t2.bgColor, d.ticker2.bgColor),
       textColor: hexColor(t2.textColor, d.ticker2.textColor),
       accent: hexColor(t2.accent, d.ticker2.accent),
@@ -782,6 +782,18 @@ async function makeTickerAssets(ticker, W) {
   };
 }
 
+async function makeClockPanel(clock, accent, box) {
+  const sideW = Math.max(3, Math.round(box.w * 0.024));
+  const topH = Math.max(3, Math.round(box.h * 0.04));
+  const sideX = box.side === "left" ? box.w - sideW : 0;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${box.w}" height="${box.h}" viewBox="0 0 ${box.w} ${box.h}">
+    <rect width="${box.w}" height="${box.h}" fill="${clock.bgColor}" opacity="0.96"/>
+    <rect x="0" y="0" width="${box.w}" height="${topH}" fill="${accent}"/>
+    <rect x="${sideX}" y="0" width="${sideW}" height="${box.h}" fill="${accent}"/>
+  </svg>`;
+  return { buffer: await svgToPng(svg), width: box.w, height: box.h };
+}
+
 async function makeWatermark(W) {
   const fs0 = Math.max(10, Math.round(W * 0.0125));
   const pad = Math.round(fs0 * 0.7);
@@ -826,12 +838,35 @@ function formatClock(epochMs, tz, format, showSeconds, showDate) {
   return { timeStr, dateStr };
 }
 
-function makeClockAss(clock, W, H, total, baseEpoch, tickerBottomBarH, firstTickerPos, firstTickerBarH, showInTicker, clockSide) {
+function makeClockAss(clock, W, H, total, baseEpoch, tickerBottomBarH, firstTickerPos, firstTickerBarH, showInTicker, clockSide, box = null) {
   let tz = clock.timezone || "UTC";
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: tz }).format(new Date());
   } catch {
     tz = "UTC";
+  }
+  if (box) {
+    const B = String.fromCharCode(92);
+    const primary = hexToAss(clock.textColor, "00");
+    const style = `Style: Clock,Barlow Condensed,${box.fsMain},${primary},&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1`;
+    const events = [];
+    const seconds = Math.ceil(total);
+    const cx = Math.round(box.x + box.w / 2);
+    const timeY = Math.round(box.y + box.h * (clock.showDate ? 0.38 : 0.5));
+    const dateY = Math.round(box.y + box.h * 0.78);
+    for (let i = 0; i < seconds; i++) {
+      const start = i;
+      const end = Math.min(total, i + 1);
+      if (end <= start) continue;
+      const { timeStr, dateStr } = formatClock(baseEpoch + start * 1000, tz, clock.format, clock.showSeconds, clock.showDate);
+      const override = `${B}an5${B}pos(${cx},${timeY})${B}bord0${B}shad0`;
+      events.push(`Dialogue: 0,${assTime(start)},${assTime(end)},Clock,,0,0,0,,{${override}}{${B}fs${box.fsMain}}${timeStr}`);
+      if (clock.showDate && dateStr) {
+        const dateOverride = `${B}an5${B}pos(${cx},${dateY})${B}bord0${B}shad0`;
+        events.push(`Dialogue: 0,${assTime(start)},${assTime(end)},Clock,,0,0,0,,{${dateOverride}}{${B}fs${box.fsDate}${B}bolder}${dateStr}`);
+      }
+    }
+    return `[Script Info]\nScriptType: v4.00+\nPlayResX: ${W}\nPlayResY: ${H}\nScaledBorderAndShadow: yes\nWrapStyle: 2\nYCbCr Matrix: TV.709\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n${style}\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n${events.join("\n")}\n`;
   }
   const fsMain = Math.max(26, Math.round(W * 0.038));
   const fsDate = Math.max(11, Math.round(W * 0.0135));
@@ -1145,6 +1180,27 @@ export async function renderProject(opts) {
   const secondTickerTopH = ticker2Assets && settings.ticker2.position === "top" ? ticker2Assets.barH : 0;
   const tickerBottomBarH = firstTickerBottomH + secondTickerBottomH;
   const tickerTopBarH = firstTickerTopH + secondTickerTopH;
+  const tickerClockSide = settings.ticker.clockSide === "right" ? "right" : "left";
+  const clockTimeLen = settings.clock.format === "12h" ? (settings.clock.showSeconds ? 11 : 8) : (settings.clock.showSeconds ? 8 : 5);
+  const clockW = Math.round(W * (clockTimeLen > 8 ? 0.21 : 0.18));
+  const showTickerClock = Boolean(settings.clock.enabled && tickerAssets && settings.ticker.enabled && settings.ticker.showClock);
+  const firstTickerPos = settings.ticker.position;
+  const stackAtFirstH = firstTickerPos === "bottom" ? tickerBottomBarH : tickerTopBarH;
+  const clockH = Math.round(Math.max(stackAtFirstH, W * 0.078));
+  const clockBox = showTickerClock ? {
+    x: tickerClockSide === "left" ? 0 : W - clockW,
+    y: firstTickerPos === "bottom" ? H - clockH : 0,
+    w: clockW,
+    h: clockH,
+    side: tickerClockSide,
+    pos: firstTickerPos,
+    fsMain: Math.round(W * (clockTimeLen > 8 ? 0.037 : 0.045)),
+    fsDate: Math.round(W * 0.0155),
+  } : null;
+  const tickerInset = (position) => {
+    if (!clockBox || position !== firstTickerPos) return { x: 0, w: W };
+    return tickerClockSide === "left" ? { x: clockW, w: W - clockW } : { x: 0, w: W - clockW };
+  };
 
   // 1. Logo + channel name with effect animation
   {
@@ -1197,21 +1253,22 @@ export async function renderProject(opts) {
   // 2. Ticker: background, scrolling strip, label on top
   if (tickerAssets) {
     const yT = settings.ticker.position === "bottom" ? H - tickerAssets.barH : 0;
+    const inset = tickerInset(settings.ticker.position);
     const barIdx = addLoopImage(files["ticker-bar.png"], total);
     filter.push(`[${barIdx}:v]format=rgba[v_tbar]`);
-    overlay("v_tbar", "0", String(yT));
+    overlay("v_tbar", String(inset.x), String(yT));
 
     const stripIdx = addLoopImage(files["ticker-strip.png"], total);
-    filter.push(`[${stripIdx}:v]format=rgba[v_tstrip]`);
+    filter.push(`[${stripIdx}:v]crop=${inset.w}:${tickerAssets.barH}:0:0,format=rgba[v_tstrip]`);
     const P = tickerAssets.period;
     const v = tickerAssets.speedPx;
-    const xExpr = settings.ticker.direction === "right" ? `'mod(t*${v},${P})-${P}'` : `'-mod(t*${v},${P})'`;
+    const xExpr = settings.ticker.direction === "right" ? `'${inset.x}+mod(t*${v},${P})-${P}'` : `'${inset.x}-mod(t*${v},${P})'`;
     overlay("v_tstrip", xExpr, String(yT));
 
     if (tickerAssets.label) {
       const labelIdx = addLoopImage(files["ticker-label.png"], total);
       filter.push(`[${labelIdx}:v]format=rgba[v_tlabel]`);
-      overlay("v_tlabel", "0", String(yT));
+      overlay("v_tlabel", String(inset.x), String(yT));
     }
   }
 
@@ -1220,21 +1277,22 @@ export async function renderProject(opts) {
     const yT = settings.ticker2.position === "bottom"
       ? (samePos ? H - firstTickerBottomH - secondTickerBottomH : H - secondTickerBottomH)
       : (samePos ? firstTickerTopH : 0);
+    const inset = tickerInset(settings.ticker2.position);
     const barIdx = addLoopImage(files["ticker2-bar.png"], total);
     filter.push(`[${barIdx}:v]format=rgba[v_t2bar]`);
-    overlay("v_t2bar", "0", String(yT));
+    overlay("v_t2bar", String(inset.x), String(yT));
 
     const stripIdx = addLoopImage(files["ticker2-strip.png"], total);
-    filter.push(`[${stripIdx}:v]format=rgba[v_t2strip]`);
+    filter.push(`[${stripIdx}:v]crop=${inset.w}:${ticker2Assets.barH}:0:0,format=rgba[v_t2strip]`);
     const P2 = ticker2Assets.period;
     const v2 = ticker2Assets.speedPx;
-    const xExpr2 = settings.ticker2.direction === "right" ? `'mod(t*${v2},${P2})-${P2}'` : `'-mod(t*${v2},${P2})'`;
+    const xExpr2 = settings.ticker2.direction === "right" ? `'${inset.x}+mod(t*${v2},${P2})-${P2}'` : `'${inset.x}-mod(t*${v2},${P2})'`;
     overlay("v_t2strip", xExpr2, String(yT));
 
     if (ticker2Assets.label) {
       const labelIdx = addLoopImage(files["ticker2-label.png"], total);
       filter.push(`[${labelIdx}:v]format=rgba[v_t2label]`);
-      overlay("v_t2label", "0", String(yT));
+      overlay("v_t2label", String(inset.x), String(yT));
     }
   }
 
@@ -1287,7 +1345,14 @@ export async function renderProject(opts) {
   // 5. Clock (ASS subtitle events, one per second)
   let clockApplied = false;
   if (settings.clock.enabled) {
-    const ass = makeClockAss(settings.clock, W, H, total, baseEpoch, tickerBottomBarH, settings.ticker.position, tickerAssets ? tickerAssets.barH : 0, settings.ticker.showClock, settings.ticker.clockSide);
+    if (clockBox) {
+      const panel = await makeClockPanel(settings.clock, settings.ticker.accent, clockBox);
+      await write("clock-panel.png", panel);
+      const panelIdx = addLoopImage(files["clock-panel.png"], total);
+      filter.push(`[${panelIdx}:v]format=rgba[v_clockpanel]`);
+      overlay("v_clockpanel", String(clockBox.x), String(clockBox.y));
+    }
+    const ass = makeClockAss(settings.clock, W, H, total, baseEpoch, tickerBottomBarH, settings.ticker.position, tickerAssets ? tickerAssets.barH : 0, settings.ticker.showClock, settings.ticker.clockSide, clockBox);
     fs.writeFileSync(path.join(workDir, "clock.ass"), ass);
     filter.push(`[${current}]subtitles=filename=clock.ass:fontsdir='${escapeFilterPath(FONT_DIR)}'[v_clock]`);
     current = "v_clock";

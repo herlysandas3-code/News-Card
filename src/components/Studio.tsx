@@ -841,8 +841,8 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
 
             {tab === "ticker" && (
               <>
-                <PanelHead title="Scrolling ticker" text="Add a breaking-news strip with your own text, colors and scroll speed." />
-                <Toggle label="Show ticker" hint="Appears across the full video, including intro and outro." checked={settings.ticker.enabled} onChange={(v) => mutate((d) => { d.ticker.enabled = v; })} />
+                <PanelHead title="Double-layer ticker" text="Two stacked ticker bars at the bottom, like a TV news channel. The clock sits in a block at the left or right edge." />
+                <Toggle label="Show main ticker" hint="Both layers appear across the full video, including intro and outro." checked={settings.ticker.enabled} onChange={(v) => mutate((d) => { d.ticker.enabled = v; })} />
                 <label className="field">
                   <span>Ticker text</span>
                   <textarea rows={3} maxLength={320} value={settings.ticker.text} onChange={(e) => mutate((d) => { d.ticker.text = e.target.value; })} placeholder="BREAKING: Write your headline here…" />
@@ -865,7 +865,7 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
                   </div>
                   <div className="field">
                     <span>Position</span>
-                    <Segmented value={settings.ticker.position} options={[{ value: "bottom", label: "Bottom" }, { value: "top", label: "Top" }]} onChange={(v) => mutate((d) => { d.ticker.position = v; })} />
+                    <Segmented value={settings.ticker.position} options={[{ value: "bottom", label: "Bottom" }, { value: "top", label: "Top" }]} onChange={(v) => mutate((d) => { d.ticker.position = v; d.ticker2.position = v; })} />
                   </div>
                 </div>
                 <div className="color-grid three">
@@ -892,8 +892,8 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
                 <div className="sub-card">
                   <div className="sub-card-head">
                     <div>
-                      <b>Second ticker</b>
-                      <small>Another scrolling strip, usually at the top.</small>
+                      <b>Ticker layer 2 (upper)</b>
+                      <small>Stacks above layer 1 to make the double-layer ticker.</small>
                     </div>
                     <Toggle checked={settings.ticker2.enabled} onChange={(v) => mutate((d) => { d.ticker2.enabled = v; })} />
                   </div>
@@ -914,15 +914,9 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
                         </div>
                       </div>
                       <RangeInput label="Scroll speed" value={settings.ticker2.speed} min={1} max={5} step={1} onChange={(v) => mutate((d) => { d.ticker2.speed = v; })} display={`${settings.ticker2.speed}`} />
-                      <div className="two-col">
-                        <div className="field">
-                          <span>Direction</span>
-                          <Segmented value={settings.ticker2.direction} options={[{ value: "left", label: "← Left" }, { value: "right", label: "Right →" }]} onChange={(v) => mutate((d) => { d.ticker2.direction = v; })} />
-                        </div>
-                        <div className="field">
-                          <span>Position</span>
-                          <Segmented value={settings.ticker2.position} options={[{ value: "bottom", label: "Bottom" }, { value: "top", label: "Top" }]} onChange={(v) => mutate((d) => { d.ticker2.position = v; })} />
-                        </div>
+                      <div className="field">
+                        <span>Direction</span>
+                        <Segmented value={settings.ticker2.direction} options={[{ value: "left", label: "← Left" }, { value: "right", label: "Right →" }]} onChange={(v) => mutate((d) => { d.ticker2.direction = v; })} />
                       </div>
                       <div className="color-grid three">
                         <ColorInput label="Text" value={settings.ticker2.textColor} onChange={(v) => mutate((d) => { d.ticker2.textColor = v; })} />

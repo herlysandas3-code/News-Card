@@ -666,6 +666,9 @@
 .ov-clock.top-left, .ov-clock.bottom-left { text-align: left; }
 .clock-time { font-family: var(--condensed); font-weight: 700; line-height: 0.95; letter-spacing: 0.01em; white-space: nowrap; }
 .clock-date { font-family: var(--condensed); font-size: 1.35cqw; font-weight: 600; line-height: 1.25; margin-top: 0.42cqw; letter-spacing: 0.06em; opacity: 0.9; white-space: nowrap; }
+.ov-clock.in-ticker { z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.5cqw 0.7cqw; text-align: center; line-height: 1; }
+.ov-clock.in-ticker .clock-time { font-weight: 800; line-height: 0.95; letter-spacing: 0.005em; }
+.ov-clock.in-ticker .clock-date { font-size: 1.45cqw; margin-top: 0.55cqw; letter-spacing: 0.04em; opacity: 0.95; }
 
 /* Watermark */
 .ov-watermark {

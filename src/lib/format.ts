@@ -6,6 +6,7 @@ export function cloneSettings(s: ProjectSettings): ProjectSettings {
   copy.ticker.showClock = Boolean(copy.ticker.showClock);
   if (copy.ticker.clockSide !== "right") copy.ticker.clockSide = "left";
   if (!copy.ticker2) copy.ticker2 = createBlankSettings().ticker2;
+  copy.ticker2.position = copy.ticker.position;
   return copy;
 }
 
@@ -35,7 +36,7 @@ export function createBlankSettings(channelName = "Metro News 24"): ProjectSetti
       textColor: "#ffffff",
       accent: "#ff4d3d",
       fontSize: 31,
-      showClock: false,
+      showClock: true,
       clockSide: "left",
     },
     ticker2: {
@@ -45,7 +46,7 @@ export function createBlankSettings(channelName = "Metro News 24"): ProjectSetti
       showLabel: true,
       speed: 2,
       direction: "left",
-      position: "top",
+      position: "bottom",
       bgColor: "#111827",
       textColor: "#ffffff",
       accent: "#3b82f6",
