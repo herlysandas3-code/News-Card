@@ -961,3 +961,31 @@ kbd {
   .transport-time b { font-size: 12.5px; }
   .slot-summary, .size-row .size-note { width: 100%; }
 }
+
+@media (max-width: 640px) {
+  .studio-head { flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
+  .project-title { flex: 1 1 100%; }
+  .project-title input { width: 100%; min-width: 0; }
+  .studio-head-actions { width: 100%; display: flex; gap: 8px; }
+  .studio-head-actions .btn { flex: 1; }
+  .stage { width: 100%; max-width: 100%; }
+  .transport { flex-wrap: wrap; }
+  .transport-time { width: 100%; text-align: center; }
+  .timeline-foot { flex-wrap: wrap; gap: 6px; }
+  .tool-body { padding: 14px 12px 28px; }
+  .range-field { gap: 4px; }
+  .color-grid { grid-template-columns: 1fr; }
+  .color-grid.three { grid-template-columns: 1fr; }
+  .two-col { grid-template-columns: 1fr; }
+  .corner-grid { grid-template-columns: 1fr 1fr; }
+  .effect-grid { grid-template-columns: repeat(3, 1fr); }
+  .export-section.export-two-col { grid-template-columns: 1fr; }
+  .export-start-row { position: sticky; bottom: 0; }
+  .format-grid { grid-template-columns: 1fr 1fr; }
+  .result-file { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 380px) {
+  .effect-grid { grid-template-columns: repeat(2, 1fr); }
+  .format-grid { grid-template-columns: 1fr; }
+  .tool-tabs button { min-height: 48px; font-size: 9.5px; }
+}
