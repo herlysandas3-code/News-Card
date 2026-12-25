@@ -224,6 +224,21 @@ export const DEFAULT_SETTINGS = {
     textColor: "#ffffff",
     accent: "#ff4d3d",
     fontSize: 31,
+    showClock: false,
+    clockSide: "left",
+  },
+  ticker2: {
+    enabled: false,
+    text: "SECOND TICKER: Add another headline strip here",
+    label: "UPDATE",
+    showLabel: true,
+    speed: 2,
+    direction: "left",
+    position: "top",
+    bgColor: "#111827",
+    textColor: "#ffffff",
+    accent: "#3b82f6",
+    fontSize: 28,
   },
   lowerThird: {
     enabled: true,
@@ -248,6 +263,7 @@ export function normalizeSettings(raw) {
   const v = s.video || {};
   const c = s.channel || {};
   const t = s.ticker || {};
+  const t2 = s.ticker2 || {};
   const lt = s.lowerThird || {};
   const i = s.intro || {};
   const o = s.outro || {};
@@ -289,6 +305,21 @@ export function normalizeSettings(raw) {
       textColor: hexColor(t.textColor, d.ticker.textColor),
       accent: hexColor(t.accent, d.ticker.accent),
       fontSize: Math.round(num(t.fontSize, 31, 20, 64)),
+      showClock: bool(t.showClock, false),
+      clockSide: t.clockSide === "right" ? "right" : "left",
+    },
+    ticker2: {
+      enabled: bool(t2.enabled, false),
+      text: str(t2.text, d.ticker2.text, 320),
+      label: str(t2.label, d.ticker2.label, 16).trim(),
+      showLabel: bool(t2.showLabel, true),
+      speed: Math.round(num(t2.speed, 2, 1, 5)),
+      direction: t2.direction === "right" ? "right" : "left",
+      position: t2.position === "top" ? "top" : "bottom",
+      bgColor: hexColor(t2.bgColor, d.ticker2.bgColor),
+      textColor: hexColor(t2.textColor, d.ticker2.textColor),
+      accent: hexColor(t2.accent, d.ticker2.accent),
+      fontSize: Math.round(num(t2.fontSize, 28, 20, 64)),
     },
     lowerThird: {
       enabled: bool(lt.enabled, true),
@@ -624,61 +655,33 @@ async function makeLogoLockup({ channel, logoPath, W, H }) {
 
   const logoPlate = () => {
     if (logo) {
-      const ix = logo.alpha ? plateX + plateSize * 0.08 : plateX;
-      const iy = logo.alpha ? plateY + plateSize * 0.08 : plateY;
-      const iw = logo.alpha ? plateSize * 0.84 : plateSize;
-      const ih = logo.alpha ? plateSize * 0.84 : plateSize;
-      return `<rect x="${plateX}" y="${plateY}" width="${plateSize}" height="${plateSize}" rx="${isCircle ? plateSize / 2 : plateR}" fill="${logo.alpha ? rgba("#ffffff", 0.12) : rgbToHex(...hexToRgb(bg).map((c) => c * 0.8))}"/>
-      <image href="data:${logo.mime};base64,${logo.b64}" x="${round2(ix)}" y="${round2(iy)}" width="${round2(iw)}" height="${round2(ih)}" preserveAspectRatio="${logo.alpha ? "xMidYMid meet" : "xMidYMid slice"}" clip-path="url(#plateClip)"/>`;
+      // Transparent, auto-fitted logo only — no tile/plate behind it.
+      return `<image href="data:${logo.mime};base64,${logo.b64}" x="${plateX}" y="${plateY}" width="${plateSize}" height="${plateSize}" preserveAspectRatio="xMidYMid meet" clip-path="url(#plateClip)"/>`;
     }
-    return `<rect x="${plateX}" y="${plateY}" width="${plateSize}" height="${plateSize}" rx="${isCircle ? plateSize / 2 : plateR}" fill="${rgba("#ffffff", 0.09)}" stroke="${rgba("#ffffff", 0.2)}" stroke-width="${Math.max(1, side * 0.008)}"/>`;
+    return ``;
   };
 
-  // Soft drop shadow under the badge
-  body.push(`<rect x="${x}" y="${y + side * 0.055}" width="${side}" height="${side}" rx="${isCircle ? side / 2 : rx}" fill="#000000" opacity="0.55" filter="url(#blur)"/>`);
-
+  // No solid tile behind the logo — only the uploaded logo (transparent, auto-fitted).
+  // Keep decorative effect rings/glow.
   if (effect === "cube") {
-    for (let i = 6; i >= 1; i--) {
-      const dy = side * 0.012 * i;
-      body.push(`<rect x="${x}" y="${round2(y + dy)}" width="${side}" height="${side}" rx="${rx}" fill="${mix(accent, "#000000", 0.36 + i * 0.025)}"/>`);
-    }
-    body.push(`<rect x="${x}" y="${y}" width="${side}" height="${side}" rx="${rx}" fill="url(#badge)" stroke="${strokeSoft}" stroke-width="${Math.max(1.5, side * 0.012)}"/>`);
-    body.push(`<rect x="${x + side * 0.06}" y="${y + side * 0.05}" width="${side * 0.88}" height="${side * 0.34}" rx="${rx * 0.7}" fill="url(#gloss)"/>`);
     body.push(logoPlate());
   } else if (effect === "rounded") {
-    body.push(`<rect x="${x}" y="${y}" width="${side}" height="${side}" rx="${rx}" fill="url(#badge)" stroke="${strokeSoft}" stroke-width="${Math.max(1.5, side * 0.011)}"/>`);
-    body.push(`<rect x="${x + side * 0.06}" y="${y + side * 0.05}" width="${side * 0.88}" height="${side * 0.3}" rx="${rx * 0.7}" fill="url(#gloss)"/>`);
     body.push(logoPlate());
   } else if (effect === "glow") {
-    body.push(`<rect x="${x - side * 0.045}" y="${y - side * 0.045}" width="${side * 1.09}" height="${side * 1.09}" rx="${rx + side * 0.04}" fill="${accent}" opacity="0.85" filter="url(#blurSoft)"/>`);
-    body.push(`<rect x="${x}" y="${y}" width="${side}" height="${side}" rx="${rx}" fill="url(#badge)" stroke="${rgba(mix(accent, "#ffffff", 0.45), 0.95)}" stroke-width="${Math.max(2, side * 0.014)}"/>`);
-    body.push(`<rect x="${x + side * 0.06}" y="${y + side * 0.05}" width="${side * 0.88}" height="${side * 0.3}" rx="${rx * 0.7}" fill="url(#gloss)"/>`);
+    body.push(`<rect x="${x - side * 0.045}" y="${y - side * 0.045}" width="${side * 1.09}" height="${side * 1.09}" rx="${rx + side * 0.04}" fill="${accent}" opacity="0.55" filter="url(#blurSoft)"/>`);
     body.push(logoPlate());
   } else if (effect === "pulse") {
     const ringInset = side * 0.015;
-    const innerInset = side * 0.07;
     body.push(`<rect x="${x + ringInset}" y="${y + ringInset}" width="${side - ringInset * 2}" height="${side - ringInset * 2}" rx="${rx + side * 0.04}" fill="none" stroke="${accent}" stroke-width="${Math.max(2, side * 0.03)}" opacity="0.95"/>`);
-    body.push(`<rect x="${x + innerInset}" y="${y + innerInset}" width="${side - innerInset * 2}" height="${side - innerInset * 2}" rx="${rx - side * 0.03}" fill="url(#badge)" stroke="${strokeSoft}" stroke-width="${Math.max(1.5, side * 0.01)}"/>`);
-    // plate scaled to sit inside the smaller badge
-    const scale = (side - innerInset * 2) / side;
-    const tpP = side * 0.135 * scale;
-    body.push(`<g transform="translate(${round2(x + innerInset + (side * 0.135) * scale * 0.8)}, ${round2(y + innerInset + (side * 0.135) * scale * 0.8)}) scale(${round2(scale * 0.92)}) translate(${round2(-(x + side * 0.135))}, ${round2(-(y + side * 0.135))})">${logoPlate()}</g>`);
+    body.push(logoPlate());
   } else if (effect === "orbit") {
     const cx = x + side / 2;
     const cy = y + side / 2;
     const ringR = side * 0.54;
-    body.push(`<circle cx="${cx}" cy="${cy}" r="${round2(side * 0.5)}" fill="${accent}" opacity="0.5" filter="url(#blurSoft)"/>`);
     body.push(`<circle cx="${cx}" cy="${cy}" r="${round2(ringR)}" fill="none" stroke="${accent}" stroke-width="${Math.max(2, side * 0.036)}" stroke-dasharray="${round2(side * 0.14)} ${round2(side * 0.09)}" stroke-linecap="round"/>`);
-    body.push(`<circle cx="${cx}" cy="${cy}" r="${round2(side * 0.43)}" fill="url(#badge)" stroke="${strokeSoft}" stroke-width="${Math.max(1.5, side * 0.012)}"/>`);
-    body.push(`<circle cx="${cx}" cy="${cy}" r="${round2(side * 0.35)}" fill="${rgba("#ffffff", 0.08)}" stroke="${rgba("#ffffff", 0.2)}" stroke-width="${Math.max(1, side * 0.008)}"/>`);
-    if (logo) {
-      const p = side * 0.33;
-      body.push(`<g clip-path="url(#orbitPlate)"><image href="data:${logo.mime};base64,${logo.b64}" x="${round2(cx - p * 0.86)}" y="${round2(cy - p * 0.86)}" width="${round2(p * 1.72)}" height="${round2(p * 1.72)}" preserveAspectRatio="xMidYMid meet"/></g>`);
-    } else {
-      /* no monogram badge; logo upload only */
-    }
+    body.push(`<circle cx="${cx}" cy="${cy}" r="${round2(side * 0.5)}" fill="${accent}" opacity="0.35" filter="url(#blurSoft)"/>`);
+    body.push(logoPlate());
   } else {
-    body.push(`<rect x="${x}" y="${y}" width="${side}" height="${side}" rx="${Math.round(side * 0.18)}" fill="${rgba(bg, 0.88)}" stroke="${rgba(accent, 0.9)}" stroke-width="${Math.max(1.5, side * 0.014)}"/>`);
     body.push(logoPlate());
   }
 
@@ -823,7 +826,7 @@ function formatClock(epochMs, tz, format, showSeconds, showDate) {
   return { timeStr, dateStr };
 }
 
-function makeClockAss(clock, W, H, total, baseEpoch, tickerBottomBarH) {
+function makeClockAss(clock, W, H, total, baseEpoch, tickerBottomBarH, firstTickerPos, firstTickerBarH, showInTicker, clockSide) {
   let tz = clock.timezone || "UTC";
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: tz }).format(new Date());
@@ -840,7 +843,22 @@ function makeClockAss(clock, W, H, total, baseEpoch, tickerBottomBarH) {
   let an = 9;
   let x = W - margin;
   let y = topY;
-  if (clock.position === "top-left") {
+  if (showInTicker && firstTickerBarH > 0) {
+    const centerOffset = Math.round(firstTickerBarH / 2);
+    const baseline = Math.round(fsMain * 0.35);
+    if (firstTickerPos === "bottom") {
+      y = H - centerOffset + baseline;
+    } else {
+      y = centerOffset + baseline;
+    }
+    if (clockSide === "left") {
+      an = firstTickerPos === "bottom" ? 1 : 7;
+      x = margin;
+    } else {
+      an = firstTickerPos === "bottom" ? 3 : 9;
+      x = W - margin;
+    }
+  } else if (clock.position === "top-left") {
     an = 7;
     x = margin;
     y = topY;
@@ -1013,6 +1031,14 @@ export async function renderProject(opts) {
     if (tickerAssets.label) await write("ticker-label.png", tickerAssets.label);
   }
 
+  let ticker2Assets = null;
+  if (settings.ticker2 && settings.ticker2.enabled) {
+    ticker2Assets = await makeTickerAssets(settings.ticker2, W);
+    await write("ticker2-bar.png", ticker2Assets.bar);
+    await write("ticker2-strip.png", ticker2Assets.strip);
+    if (ticker2Assets.label) await write("ticker2-label.png", ticker2Assets.label);
+  }
+
   let lowerAsset = null;
   if (settings.lowerThird.enabled && settings.lowerThird.duration > 0) {
     lowerAsset = await makeLowerThird(settings.lowerThird, settings.channel.name, W, H);
@@ -1113,8 +1139,12 @@ export async function renderProject(opts) {
     current = out;
   };
 
-  const tickerBottomBarH = tickerAssets && settings.ticker.position === "bottom" ? tickerAssets.barH : 0;
-  const tickerTopBarH = tickerAssets && settings.ticker.position === "top" ? tickerAssets.barH : 0;
+  const firstTickerBottomH = tickerAssets && settings.ticker.position === "bottom" ? tickerAssets.barH : 0;
+  const firstTickerTopH = tickerAssets && settings.ticker.position === "top" ? tickerAssets.barH : 0;
+  const secondTickerBottomH = ticker2Assets && settings.ticker2.position === "bottom" ? ticker2Assets.barH : 0;
+  const secondTickerTopH = ticker2Assets && settings.ticker2.position === "top" ? ticker2Assets.barH : 0;
+  const tickerBottomBarH = firstTickerBottomH + secondTickerBottomH;
+  const tickerTopBarH = firstTickerTopH + secondTickerTopH;
 
   // 1. Logo + channel name with effect animation
   {
@@ -1185,6 +1215,29 @@ export async function renderProject(opts) {
     }
   }
 
+  if (ticker2Assets) {
+    const samePos = settings.ticker.enabled && settings.ticker.position === settings.ticker2.position;
+    const yT = settings.ticker2.position === "bottom"
+      ? (samePos ? H - firstTickerBottomH - secondTickerBottomH : H - secondTickerBottomH)
+      : (samePos ? firstTickerTopH : 0);
+    const barIdx = addLoopImage(files["ticker2-bar.png"], total);
+    filter.push(`[${barIdx}:v]format=rgba[v_t2bar]`);
+    overlay("v_t2bar", "0", String(yT));
+
+    const stripIdx = addLoopImage(files["ticker2-strip.png"], total);
+    filter.push(`[${stripIdx}:v]format=rgba[v_t2strip]`);
+    const P2 = ticker2Assets.period;
+    const v2 = ticker2Assets.speedPx;
+    const xExpr2 = settings.ticker2.direction === "right" ? `'mod(t*${v2},${P2})-${P2}'` : `'-mod(t*${v2},${P2})'`;
+    overlay("v_t2strip", xExpr2, String(yT));
+
+    if (ticker2Assets.label) {
+      const labelIdx = addLoopImage(files["ticker2-label.png"], total);
+      filter.push(`[${labelIdx}:v]format=rgba[v_t2label]`);
+      overlay("v_t2label", "0", String(yT));
+    }
+  }
+
   // 3. Advertising GIF
   if (settings.adGif.enabled && adGifPath && fs.existsSync(adGifPath)) {
     const ad = settings.adGif;
@@ -1234,7 +1287,7 @@ export async function renderProject(opts) {
   // 5. Clock (ASS subtitle events, one per second)
   let clockApplied = false;
   if (settings.clock.enabled) {
-    const ass = makeClockAss(settings.clock, W, H, total, baseEpoch, tickerBottomBarH);
+    const ass = makeClockAss(settings.clock, W, H, total, baseEpoch, tickerBottomBarH, settings.ticker.position, tickerAssets ? tickerAssets.barH : 0, settings.ticker.showClock, settings.ticker.clockSide);
     fs.writeFileSync(path.join(workDir, "clock.ass"), ass);
     filter.push(`[${current}]subtitles=filename=clock.ass:fontsdir='${escapeFilterPath(FONT_DIR)}'[v_clock]`);
     current = "v_clock";

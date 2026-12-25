@@ -622,7 +622,7 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
 
   /* ================================================================ */
   return (
-    <div className="studio">
+    <div className={`studio ${tab === "preview" ? "is-preview" : ""}`}>
       <div className="studio-head">
         <div className="project-title">
           <span className="overline">Project</span>
@@ -777,15 +777,19 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
                   <span>Channel name</span>
                   <input value={settings.channel.name} maxLength={40} onChange={(e) => mutate((d) => { d.channel.name = e.target.value; })} placeholder="e.g. Metro News 24" />
                 </label>
+                <div className="field toggle-inline">
+                  <span>Show channel name beside logo</span>
+                  <Toggle checked={settings.channel.showName} onChange={(v) => mutate((d) => { d.channel.showName = v; })} />
+                </div>
                 <div className="logo-upload-row">
                   <div
                     className={`logo-preview-card effect-${settings.channel.effect}`}
-                    style={{ background: settings.channel.effect === "none" ? hexToRgbString(settings.channel.bg, 0.9) : `linear-gradient(150deg, color-mix(in srgb, ${settings.channel.accent} 68%, #fff), ${settings.channel.accent} 48%, color-mix(in srgb, ${settings.channel.accent} 55%, #000))` }}
+                    style={{ background: "transparent" }}
                   >
                     {settings.channel.logoUrl ? (
                       <img src={settings.channel.logoUrl} alt="Channel logo" />
                     ) : (
-                      <b />
+                      <span className="logo-placeholder">Upload logo</span>
                     )}
                   </div>
                   <div className="logo-upload-info">
@@ -870,6 +874,61 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
                   <ColorInput label="Accent" value={settings.ticker.accent} onChange={(v) => mutate((d) => { d.ticker.accent = v; })} />
                 </div>
                 <RangeInput label="Text size" value={settings.ticker.fontSize} min={20} max={64} step={1} onChange={(v) => mutate((d) => { d.ticker.fontSize = v; })} display={`${settings.ticker.fontSize}`} hint="Bigger text for mobile and portrait frames." />
+                <div className="field toggle-inline">
+                  <span>Show clock in this ticker</span>
+                  <Toggle checked={settings.ticker.showClock} onChange={(v) => mutate((d) => { d.ticker.showClock = v; })} />
+                </div>
+                {settings.ticker.showClock && (
+                  <div className="field">
+                    <span>Clock side</span>
+                    <Segmented value={settings.ticker.clockSide} options={[{ value: "left", label: "Left" }, { value: "right", label: "Right" }]} onChange={(v) => mutate((d) => { d.ticker.clockSide = v; })} />
+                  </div>
+                )}
+
+                <div className="sub-card">
+                  <div className="sub-card-head">
+                    <div>
+                      <b>Second ticker</b>
+                      <small>Another scrolling strip, usually at the top.</small>
+                    </div>
+                    <Toggle checked={settings.ticker2.enabled} onChange={(v) => mutate((d) => { d.ticker2.enabled = v; })} />
+                  </div>
+                  {settings.ticker2.enabled && (
+                    <>
+                      <label className="field">
+                        <span>Ticker text</span>
+                        <textarea rows={2} maxLength={320} value={settings.ticker2.text} onChange={(e) => mutate((d) => { d.ticker2.text = e.target.value; })} placeholder="Second headline…" />
+                      </label>
+                      <div className="two-col">
+                        <label className="field">
+                          <span>Label</span>
+                          <input value={settings.ticker2.label} maxLength={16} onChange={(e) => mutate((d) => { d.ticker2.label = e.target.value; })} placeholder="UPDATE" />
+                        </label>
+                        <div className="field toggle-inline">
+                          <span>Label badge</span>
+                          <Toggle checked={settings.ticker2.showLabel} onChange={(v) => mutate((d) => { d.ticker2.showLabel = v; })} />
+                        </div>
+                      </div>
+                      <RangeInput label="Scroll speed" value={settings.ticker2.speed} min={1} max={5} step={1} onChange={(v) => mutate((d) => { d.ticker2.speed = v; })} display={`${settings.ticker2.speed}`} />
+                      <div className="two-col">
+                        <div className="field">
+                          <span>Direction</span>
+                          <Segmented value={settings.ticker2.direction} options={[{ value: "left", label: "← Left" }, { value: "right", label: "Right →" }]} onChange={(v) => mutate((d) => { d.ticker2.direction = v; })} />
+                        </div>
+                        <div className="field">
+                          <span>Position</span>
+                          <Segmented value={settings.ticker2.position} options={[{ value: "bottom", label: "Bottom" }, { value: "top", label: "Top" }]} onChange={(v) => mutate((d) => { d.ticker2.position = v; })} />
+                        </div>
+                      </div>
+                      <div className="color-grid three">
+                        <ColorInput label="Text" value={settings.ticker2.textColor} onChange={(v) => mutate((d) => { d.ticker2.textColor = v; })} />
+                        <ColorInput label="Bar" value={settings.ticker2.bgColor} onChange={(v) => mutate((d) => { d.ticker2.bgColor = v; })} />
+                        <ColorInput label="Accent" value={settings.ticker2.accent} onChange={(v) => mutate((d) => { d.ticker2.accent = v; })} />
+                      </div>
+                      <RangeInput label="Text size" value={settings.ticker2.fontSize} min={20} max={64} step={1} onChange={(v) => mutate((d) => { d.ticker2.fontSize = v; })} display={`${settings.ticker2.fontSize}`} />
+                    </>
+                  )}
+                </div>
               </>
             )}
 
@@ -1131,9 +1190,8 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
           </div>
         </aside>
 
-        {/* ------------------------------- Preview column (only on Preview tab) ------------------------------- */}
-        {tab === "preview" && (
-        <section className="preview-col">
+        {/* ------------------------------- Preview column (always visible on desktop) ------------------------------- */}
+        <section className={`preview-col ${tab === "preview" ? "is-active-tab" : ""}`}>
           <div className="stage-bar">
             <div className="aspect-switch" role="group" aria-label="Preview frame shape">
               {ASPECT_OPTIONS.map((id) => (
@@ -1247,7 +1305,6 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
             </div>
           </div>
         </section>
-        )}
       </div>
 
       {/* Hidden upload inputs */}

@@ -36,6 +36,21 @@ export interface ProjectSettings {
     textColor: string;
     accent: string;
     fontSize: number;
+    showClock: boolean;
+    clockSide: "left" | "right";
+  };
+  ticker2: {
+    enabled: boolean;
+    text: string;
+    label: string;
+    showLabel: boolean;
+    speed: number;
+    direction: "left" | "right";
+    position: "top" | "bottom";
+    bgColor: string;
+    textColor: string;
+    accent: string;
+    fontSize: number;
   };
   lowerThird: {
     enabled: boolean;

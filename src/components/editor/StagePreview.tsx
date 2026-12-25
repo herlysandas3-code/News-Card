@@ -40,21 +40,14 @@ function LogoOverlay({ settings }: { settings: ProjectSettings }) {
   const badgeStyle = {
     width: `${sideQ}cqw`,
     height: `${sideQ}cqw`,
-    background: `linear-gradient(150deg, color-mix(in srgb, ${c.accent} 68%, #ffffff) 0%, ${c.accent} 48%, color-mix(in srgb, ${c.accent} 55%, #000000) 100%)`,
-    borderRadius: c.effect === "orbit" ? "50%" : c.effect === "none" ? "18%" : "23%",
+    background: "transparent",
+    borderRadius: c.effect === "orbit" ? "50%" : "0",
     boxShadow:
-      c.effect === "cube"
-        ? `0 ${(sideQ * 0.065).toFixed(2)}cqw 0 color-mix(in srgb, ${c.accent} 50%, #000000), 0 1.5cqw 2.6cqw rgba(0,0,0,.55), inset 0 0.22cqw 0 rgba(255,255,255,.35)`
-        : c.effect === "glow"
-          ? `0 0 3.2cqw ${c.accent}, 0 0 1.3cqw color-mix(in srgb, ${c.accent} 70%, #ffffff), 0 1.2cqw 2.2cqw rgba(0,0,0,.5), inset 0 0.2cqw 0 rgba(255,255,255,.3)`
-          : `0 1.2cqw 2.2cqw rgba(0,0,0,.5), inset 0 0.2cqw 0 rgba(255,255,255,.32)`,
-    border: c.effect === "none" ? `0.14cqw solid ${c.accent}` : undefined,
+      c.effect === "glow"
+        ? `0 0 3.2cqw ${c.accent}, 0 0 1.3cqw color-mix(in srgb, ${c.accent} 70%, #ffffff)`
+        : "none",
+    border: "none",
   } as React.CSSProperties;
-  if (c.effect === "none") {
-    badgeStyle.background = hexToRgbString(c.bg, 0.88);
-  } else if (c.effect === "rounded") {
-    badgeStyle.boxShadow = `0 1.2cqw 2.2cqw rgba(0,0,0,.5), inset 0 0.2cqw 0 rgba(255,255,255,.32)`;
-  }
   return (
     <div className={`ov-logo pos-${c.position}`} aria-hidden="true">
       <div className={`logo-lockup effect-${c.effect}`} style={{ "--logo-accent": c.accent } as React.CSSProperties}>
@@ -76,8 +69,8 @@ function LogoOverlay({ settings }: { settings: ProjectSettings }) {
   );
 }
 
-function TickerOverlay({ settings, barQ }: { settings: ProjectSettings; barQ: number }) {
-  const t = settings.ticker;
+function TickerOverlay({ ticker, barQ, offset = 0 }: { ticker: ProjectSettings["ticker"]; barQ: number; offset?: number }) {
+  const t = ticker;
   if (!t.enabled) return null;
   const text = (t.text || " ").replace(/\s+/g, " ").trim() || " ";
   const fsQ = t.fontSize / Q;
@@ -94,7 +87,7 @@ function TickerOverlay({ settings, barQ }: { settings: ProjectSettings; barQ: nu
   return (
     <div
       className={`ov-ticker ${t.position === "top" ? "tick-top" : "tick-bottom"}`}
-      style={{ height: `${barQ}cqw`, background: hexToRgbString(t.bgColor, 0.95) }}
+      style={{ height: `${barQ}cqw`, background: hexToRgbString(t.bgColor, 0.95), ...(t.position === "top" ? { top: `${offset}cqw` } : { bottom: `${offset}cqw` }) }}
       aria-hidden="true"
     >
       <span className="ticker-accent" style={{ background: t.accent, height: `${Math.max(1, fsQ * 0.1)}cqw` }} />
@@ -211,6 +204,11 @@ function LowerThirdOverlay({ settings, W, H, time, total, barQ }: { settings: Pr
 function ClockOverlay({ settings, clockMs, timezone, tickerBottomBarQ }: { settings: ProjectSettings; clockMs: number; timezone: string; tickerBottomBarQ: number }) {
   const c = settings.clock;
   if (!c.enabled) return null;
+  const t = settings.ticker;
+  const showInTicker = Boolean(t?.showClock);
+  const side = t?.clockSide === "right" ? "right" : "left";
+  const firstBarQ = t?.enabled ? (t.fontSize / 19.2) * 2.6 : 0;
+  const firstIsTop = t?.position === "top";
   const pos = c.position;
   const style: React.CSSProperties = {
     background: hexToRgbString(c.bgColor, 0.92),
@@ -218,10 +216,17 @@ function ClockOverlay({ settings, clockMs, timezone, tickerBottomBarQ }: { setti
     fontSize: "3.8cqw",
   };
   const margin = 3.4;
-  if (pos.startsWith("top")) style.top = `${margin}cqw`;
-  else style.bottom = `${margin + tickerBottomBarQ + (tickerBottomBarQ ? 1.2 : 0)}cqw`;
-  if (pos.endsWith("left")) style.left = `${margin}cqw`;
-  else style.right = `${margin}cqw`;
+  if (showInTicker && firstBarQ > 0) {
+    if (firstIsTop) style.top = `${Math.max(0.6, firstBarQ / 2 - 1.9)}cqw`;
+    else style.bottom = `${Math.max(0.6, firstBarQ / 2 - 1.9)}cqw`;
+    if (side === "left") style.left = `${margin}cqw`;
+    else style.right = `${margin}cqw`;
+  } else {
+    if (pos.startsWith("top")) style.top = `${margin}cqw`;
+    else style.bottom = `${margin + tickerBottomBarQ + (tickerBottomBarQ ? 1.2 : 0)}cqw`;
+    if (pos.endsWith("left")) style.left = `${margin}cqw`;
+    else style.right = `${margin}cqw`;
+  }
   const timeStr = formatClock(clockMs, timezone, c.format, c.showSeconds);
   const dateStr = c.showDate ? formatClockDate(clockMs, timezone) : "";
   return (
@@ -257,9 +262,16 @@ export default function StagePreview(props: Props) {
   }, [settings]);
 
   const tickerFsQ = settings.ticker.fontSize / Q;
-  const tickerBarQ = settings.ticker.enabled ? tickerFsQ * 2.6 : 0;
-  const tickerTopBarQ = settings.ticker.enabled && settings.ticker.position === "top" ? tickerBarQ : 0;
-  const tickerBottomBarQ = settings.ticker.enabled && settings.ticker.position === "bottom" ? tickerBarQ : 0;
+  const firstTickerBarQ = settings.ticker.enabled ? tickerFsQ * 2.6 : 0;
+  const firstTickerTopBarQ = settings.ticker.enabled && settings.ticker.position === "top" ? firstTickerBarQ : 0;
+  const firstTickerBottomBarQ = settings.ticker.enabled && settings.ticker.position === "bottom" ? firstTickerBarQ : 0;
+  const ticker2 = (settings as any).ticker2;
+  const ticker2FsQ = ticker2?.enabled ? ticker2.fontSize / Q : 0;
+  const secondTickerBarQ = ticker2?.enabled ? ticker2FsQ * 2.6 : 0;
+  const secondTickerTopBarQ = ticker2?.enabled && ticker2.position === "top" ? secondTickerBarQ : 0;
+  const secondTickerBottomBarQ = ticker2?.enabled && ticker2.position === "bottom" ? secondTickerBarQ : 0;
+  const tickerTopBarQ = firstTickerTopBarQ + secondTickerTopBarQ;
+  const tickerBottomBarQ = firstTickerBottomBarQ + secondTickerBottomBarQ;
 
   return (
     <div
@@ -312,7 +324,10 @@ export default function StagePreview(props: Props) {
       )}
 
       <LogoOverlay settings={settings} />
-      <TickerOverlay settings={settings} barQ={tickerBarQ} />
+      <TickerOverlay ticker={settings.ticker} barQ={firstTickerBarQ} offset={0} />
+      {ticker2?.enabled && (
+        <TickerOverlay ticker={ticker2} barQ={secondTickerBarQ} offset={ticker2.position === settings.ticker.position ? firstTickerBarQ : 0} />
+      )}
       <AdOverlay settings={settings} topBarQ={tickerTopBarQ} bottomBarQ={tickerBottomBarQ} time={time} total={tl.total} />
       <LowerThirdOverlay settings={settings} W={width} H={height} time={time} total={tl.total} barQ={tickerBottomBarQ} />
       <ClockOverlay settings={settings} clockMs={clockMs} timezone={timezone} tickerBottomBarQ={tickerBottomBarQ} />
