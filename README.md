@@ -1,45 +1,66 @@
-# News Card Studio — MVP
+# NewsForge Studio
 
-A Lovable-ready React + TypeScript + Supabase starter for a configurable Bangla news-card editor.
+An online broadcast news video editor for news channels. Import footage, add channel branding and overlays, then export finished bulletins as video files.
 
-## Included
-- Responsive dark editor shell
-- Six editable starter templates based on the uploaded news-card reference
-- Fabric.js canvas with selectable text and shapes
-- Headline, subheadline, channel name, date/source and accent color controls
-- Upload photo and logo, add text, rectangles and photo placeholders
-- PNG export (2×)
-- Undo/redo, layer list, local draft save
-- Optional Supabase magic-link authentication and per-user cloud design storage
-- Supabase RLS schema for multi-user isolation
-- Uploaded `সত্যের প্রহর` logo and sample reference image in `public/assets`
+## Features
 
-## Run locally
-1. Install Node.js 20+.
-2. Copy `.env.example` to `.env` and add your Supabase URL and anon key.
-3. Install and run:
-   ```bash
-   npm install
-   npm run dev
-   ```
-4. Open the local Vite URL.
+- **Multitenant workspaces** – every channel signs up into its own workspace. Projects, uploads, exports, invoices and team members are private to that workspace.
+- **Team accounts** – owners add editors with a temporary password. Owners manage branding, billing and team; editors edit and export.
+- **Subscriptions** – Starter, Creator and Network plans with limits on projects, exports per month, resolution, render length, team seats and watermark. Monthly and yearly billing, cancel and resume.
+- **Super admin panel** – platform stats, workspace list with search, manage any workspace (plan, status, cycle, trial extension, suspend, delete) and edit plan pricing and limits.
+- **Channel logo** – text monogram or uploaded image, position, size, show/hide name, and effects: cube, rounded, glow, pulse, orbit or none.
+- **Video import** – MP4, WebM, MOV or M4V upload with trim in/out, fit mode and volume.
+- **Scrolling ticker** – custom text, label, colors, text size, top/bottom position, left/right direction and scroll speed.
+- **Intro and outro cards** – custom title, subtitle, colors, duration and enable/disable.
+- **Lower third** – kicker from the channel name, title, subtitle, colors, left/right position, start time and duration.
+- **Advertising GIF** – upload a GIF, position it, set width, opacity, start time and duration.
+- **Automated clock** – time zone comes from the visitor's IP address (falls back to the device time zone), with 12/24-hour format, seconds, date and corner position.
+- **Export** – MP4, MKV, AVI, MOV, WebM and animated GIF, with custom width and height, aspect presets, frame rate and quality. A live server-side render shows progress and keeps a download history.
 
-The app runs in demo mode without Supabase credentials. Local drafts are stored in the current browser.
+## Run
 
-## Supabase setup
-1. Create a Supabase project.
-2. Open SQL Editor and run `supabase/schema.sql`.
-3. Enable Email OTP / magic-link sign-in in Authentication settings.
-4. Add the project URL and anon key to `.env`.
-5. Add your deployed app URL to Supabase Authentication → URL Configuration.
+Requirements: Node.js 22+ (uses the built-in `node:sqlite`) and `ffmpeg`/`ffprobe` on the PATH.
 
-Never put a Supabase service-role key in the frontend. Only use the anon/publishable key.
+```bash
+npm install
+npm run build
+npm start        # serves the app and API on http://localhost:3000
+```
 
-## Open in Lovable
-Create a new Lovable project, import this GitHub repository, and add the two `VITE_SUPABASE_*` environment variables. Connect the same Supabase project. The SQL in `supabase/schema.sql` sets up the user-owned designs table and storage bucket policies.
+For development with hot reload, run the API and Vite in two terminals:
 
-## MVP limitations / next build items
-- The canvas editor currently uses a fixed 540×675 working surface; the format selector is a UI choice and needs true per-format canvas resizing.
-- Image uploads are inserted into the canvas as embedded data URLs for the MVP. Move uploads to Supabase Storage for production and store asset paths in design JSON.
-- Add template CRUD, reusable brand kits, autosave, keyboard shortcuts, image crop controls, font uploads, team workspaces, billing and audit logs before commercial SaaS launch.
-- Add a server-side export/render service if consistent cross-browser production exports are required.
+```bash
+PORT=8787 npm run dev:server   # API on port 8787 (the default Vite proxy target)
+npm run dev                    # Vite on port 3000, proxying /api and /uploads
+```
+
+Set `VITE_API_TARGET` to point the Vite proxy at a different API address.
+
+Optional environment variables:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `3000` | HTTP port for the server |
+| `DATA_DIR` | `./data` | SQLite database, uploads, exports and work files |
+| `FFMPEG_PATH` / `FFPROBE_PATH` | `ffmpeg` / `ffprobe` | Binary paths |
+| `SESSION_SECRET` | generated in `data/.session_secret` | HMAC key for session tokens |
+
+On first start the server creates `data/newsforge.sqlite`, seeds the plans and demo data, and generates a short demo clip and an animated ad GIF in `data/uploads/demo`.
+
+## Demo accounts
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Workspace owner (Metro News 24, Creator) | `demo@newsforge.app` | `Demo@12345` |
+| Editor (Metro News 24) | `producer@newsforge.app` | `Demo@12345` |
+| Super admin | `admin@newsforge.app` | `Admin@12345` |
+
+Other seeded workspaces (`editor@coastaldaily.test`, `hello@citypulse.test`, `newsroom@globaldesk.test`, `harbor-report@news.test`, `summit-news-live@news.test`) use the password `Demo@12345`. The sign-in page has one-click buttons for the main demo accounts.
+
+## Notes and limits
+
+- **Billing is a demo.** Plans, limits, invoices and cancellation are real records in the database, but checkout uses a pre-filled demo card and never contacts a payment network. Connect a payment provider before taking real money.
+- **Clock time zone** uses the public IP lookup from `ipapi.co`. On private networks, or if the lookup fails, it falls back to the device time zone and then the server time zone.
+- **Uploads** are stored on local disk under `data/uploads`. This is a single-server setup; use object storage for multi-instance deployments.
+- **Rendering** runs FFmpeg on the server. GIF exports use a two-pass palette build to keep memory use low.
+- The built-in demo footage is generated at startup; replace it by importing your own video.
