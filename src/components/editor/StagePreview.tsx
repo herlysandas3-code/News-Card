@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { Film, ImageOff, UploadCloud } from "lucide-react";
 import type { ProjectSettings } from "../../types";
 import { estimatedTickerLabelColor, formatClock, formatClockDate, hexToRgbString, lowerThirdRatio } from "../../lib/format";
-import { clampLines as clampTextLines, fitLines as fitTextLines, monogram, tickerDuration, wrapRaw as wrapTextRaw } from "../../lib/text";
+import { clampLines as clampTextLines, fitLines as fitTextLines, tickerDuration, wrapRaw as wrapTextRaw } from "../../lib/text";
 
 const Q = 19.2; // 1cqw = 19.2 virtual pixels on a 1920-wide design
 const q = (px: number) => px / Q;
@@ -116,9 +116,7 @@ function LogoOverlay({ settings }: { settings: ProjectSettings }) {
           <div className="logo-inner">
             {c.logoUrl ? (
               <img src={c.logoUrl} alt="" style={{ objectFit: contain ? "contain" : "cover", padding: contain ? "8%" : 0 }} />
-            ) : (
-              <span style={{ fontSize: `${sideQ * (c.effect === "orbit" ? 0.4 : 0.31)}cqw` }}>{monogram(c.name)}</span>
-            )}
+            ) : null}
           </div>
         </div>
         {c.showName && (

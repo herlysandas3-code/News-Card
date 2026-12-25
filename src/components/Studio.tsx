@@ -43,7 +43,6 @@ import {
   timelineFor,
   type TimelineInfo,
 } from "../lib/format";
-import { monogram } from "../lib/text";
 import { Segmented, Spinner, Toggle } from "./ui";
 import ExportModal from "./ExportModal";
 import StagePreview from "./editor/StagePreview";
@@ -747,7 +746,7 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
 
             {tab === "brand" && (
               <>
-                <PanelHead title="Channel branding" text="Upload your channel logo and pick an animated badge effect." />
+                <PanelHead title="Channel branding" text="Upload your channel logo and pick a logo effect." />
                 <label className="field">
                   <span>Channel name</span>
                   <input value={settings.channel.name} maxLength={40} onChange={(e) => mutate((d) => { d.channel.name = e.target.value; })} placeholder="e.g. Metro News 24" />
@@ -760,7 +759,7 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
                     {settings.channel.logoUrl ? (
                       <img src={settings.channel.logoUrl} alt="Channel logo" />
                     ) : (
-                      <b>{monogram(settings.channel.name)}</b>
+                      <b />
                     )}
                   </div>
                   <div className="logo-upload-info">
@@ -777,9 +776,8 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
                     {uploadKind === "logo" && uploadProgressBox("Uploading logo")}
                   </div>
                 </div>
-                <Toggle label="Show channel name" hint="Places the channel name beside the badge." checked={settings.channel.showName} onChange={(v) => mutate((d) => { d.channel.showName = v; })} />
                 <div className="field">
-                  <span>Badge effect</span>
+                  <span>Logo effect</span>
                   <div className="effect-grid">
                     {effectsMeta.map((e) => (
                       <button
@@ -790,7 +788,7 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
                         title={e.hint}
                       >
                         <span className={`effect-swatch es-${e.id}`} style={{ background: e.id === "none" ? settings.channel.bg : `linear-gradient(150deg, color-mix(in srgb, ${settings.channel.accent} 68%, #fff), ${settings.channel.accent} 48%, color-mix(in srgb, ${settings.channel.accent} 55%, #000))` }}>
-                          <i>{monogram(settings.channel.name)}</i>
+                          <i />
                         </span>
                         <b>{e.name}</b>
                       </button>
@@ -802,7 +800,7 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
                   <span>Position</span>
                   <CornerPicker value={settings.channel.position} onChange={(v) => mutate((d) => { d.channel.position = v; })} />
                 </div>
-                <RangeInput label="Badge size" value={settings.channel.size} min={60} max={160} step={5} onChange={(v) => mutate((d) => { d.channel.size = v; })} display={`${settings.channel.size}%`} />
+                <RangeInput label="Logo size" value={settings.channel.size} min={60} max={160} step={5} onChange={(v) => mutate((d) => { d.channel.size = v; })} display={`${settings.channel.size}%`} />
                 <div className="color-grid">
                   <ColorInput label="Accent color" value={settings.channel.accent} onChange={(v) => mutate((d) => { d.channel.accent = v; })} />
                   <ColorInput label="Tile color" value={settings.channel.bg} onChange={(v) => mutate((d) => { d.channel.bg = v; })} />

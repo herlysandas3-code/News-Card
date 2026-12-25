@@ -343,7 +343,7 @@ const DEMO_PROJECT_SETTINGS = {
     size: 100,
     accent: "#ff4d3d",
     bg: "#101a2e",
-    showName: true,
+         showName: false,
   },
   ticker: {
     enabled: true,

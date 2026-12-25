@@ -211,7 +211,7 @@ function monogram(name) {
 
 export const DEFAULT_SETTINGS = {
   video: { url: null, name: "", trimStart: 0, trimEnd: 20, volume: 80, fit: "cover" },
-  channel: { name: "Metro News 24", logoUrl: null, effect: "cube", position: "top-left", size: 100, accent: "#ff4d3d", bg: "#101a2e", showName: true },
+     channel: { name: "Metro News 24", logoUrl: null, effect: "cube", position: "top-left", size: 100, accent: "#ff4d3d", bg: "#101a2e", showName: false },
   ticker: {
     enabled: true,
     text: "BREAKING: Add your headline here  •  Stay with us for live updates",
@@ -275,7 +275,7 @@ export function normalizeSettings(raw) {
       size: Math.round(num(c.size, 100, 60, 160)),
       accent: hexColor(c.accent, d.channel.accent),
       bg: hexColor(c.bg, d.channel.bg),
-      showName: bool(c.showName, true),
+             showName: bool(c.showName, false),
     },
     ticker: {
       enabled: bool(t.enabled, true),
@@ -631,10 +631,7 @@ async function makeLogoLockup({ channel, logoPath, W, H }) {
       return `<rect x="${plateX}" y="${plateY}" width="${plateSize}" height="${plateSize}" rx="${isCircle ? plateSize / 2 : plateR}" fill="${logo.alpha ? rgba("#ffffff", 0.12) : rgbToHex(...hexToRgb(bg).map((c) => c * 0.8))}"/>
       <image href="data:${logo.mime};base64,${logo.b64}" x="${round2(ix)}" y="${round2(iy)}" width="${round2(iw)}" height="${round2(ih)}" preserveAspectRatio="${logo.alpha ? "xMidYMid meet" : "xMidYMid slice"}" clip-path="url(#plateClip)"/>`;
     }
-    const mono = monogram(channel.name);
-    const monoSize = Math.round(side * 0.29);
-    return `<rect x="${plateX}" y="${plateY}" width="${plateSize}" height="${plateSize}" rx="${isCircle ? plateSize / 2 : plateR}" fill="${rgba("#ffffff", 0.09)}" stroke="${rgba("#ffffff", 0.2)}" stroke-width="${Math.max(1, side * 0.008)}"/>
-      ${svgText(x + side / 2, y + side / 2 + monoSize * 0.34, mono, { size: monoSize, weight: 800, fill: "#ffffff", anchor: "middle", family: "Barlow", spacing: monoSize * 0.01 })}`;
+    return `<rect x="${plateX}" y="${plateY}" width="${plateSize}" height="${plateSize}" rx="${isCircle ? plateSize / 2 : plateR}" fill="${rgba("#ffffff", 0.09)}" stroke="${rgba("#ffffff", 0.2)}" stroke-width="${Math.max(1, side * 0.008)}"/>`;
   };
 
   // Soft drop shadow under the badge
@@ -678,9 +675,7 @@ async function makeLogoLockup({ channel, logoPath, W, H }) {
       const p = side * 0.33;
       body.push(`<g clip-path="url(#orbitPlate)"><image href="data:${logo.mime};base64,${logo.b64}" x="${round2(cx - p * 0.86)}" y="${round2(cy - p * 0.86)}" width="${round2(p * 1.72)}" height="${round2(p * 1.72)}" preserveAspectRatio="xMidYMid meet"/></g>`);
     } else {
-      const mono = monogram(channel.name);
-      const ms = Math.round(side * 0.27);
-      body.push(svgText(cx, cy + ms * 0.34, mono, { size: ms, weight: 800, fill: "#ffffff", anchor: "middle", family: "Barlow" }));
+      /* no monogram badge; logo upload only */
     }
   } else {
     body.push(`<rect x="${x}" y="${y}" width="${side}" height="${side}" rx="${Math.round(side * 0.18)}" fill="${rgba(bg, 0.88)}" stroke="${rgba(accent, 0.9)}" stroke-width="${Math.max(1.5, side * 0.014)}"/>`);
