@@ -1,7 +1,12 @@
 import type { AuthContext, ExportConfig, ExportFormat, LogoEffect, Plan, ProjectSettings, Quality, TimeInfo } from "../types";
 
 export function cloneSettings(s: ProjectSettings): ProjectSettings {
-  return JSON.parse(JSON.stringify(s)) as ProjectSettings;
+  const copy = JSON.parse(JSON.stringify(s)) as ProjectSettings;
+  if (!copy.ticker) copy.ticker = createBlankSettings().ticker;
+  copy.ticker.showClock = Boolean(copy.ticker.showClock);
+  if (copy.ticker.clockSide !== "right") copy.ticker.clockSide = "left";
+  if (!copy.ticker2) copy.ticker2 = createBlankSettings().ticker2;
+  return copy;
 }
 
 export function createBlankSettings(channelName = "Metro News 24"): ProjectSettings {

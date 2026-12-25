@@ -874,15 +874,19 @@ export default function Studio({ ctx, project, timeInfo, refreshTime, onSave, re
                   <ColorInput label="Accent" value={settings.ticker.accent} onChange={(v) => mutate((d) => { d.ticker.accent = v; })} />
                 </div>
                 <RangeInput label="Text size" value={settings.ticker.fontSize} min={20} max={64} step={1} onChange={(v) => mutate((d) => { d.ticker.fontSize = v; })} display={`${settings.ticker.fontSize}`} hint="Bigger text for mobile and portrait frames." />
-                <div className="field toggle-inline">
-                  <span>Show clock in this ticker</span>
-                  <Toggle checked={settings.ticker.showClock} onChange={(v) => mutate((d) => { d.ticker.showClock = v; })} />
-                </div>
-                {settings.ticker.showClock && (
-                  <div className="field">
-                    <span>Clock side</span>
-                    <Segmented value={settings.ticker.clockSide} options={[{ value: "left", label: "Left" }, { value: "right", label: "Right" }]} onChange={(v) => mutate((d) => { d.ticker.clockSide = v; })} />
-                  </div>
+                {settings.ticker.enabled && (
+                  <>
+                    <div className="field toggle-inline">
+                      <span>Show clock in this ticker</span>
+                      <Toggle checked={settings.ticker.showClock} onChange={(v) => mutate((d) => { d.ticker.showClock = v; })} />
+                    </div>
+                    {settings.ticker.showClock && (
+                      <div className="field">
+                        <span>Clock side</span>
+                        <Segmented value={settings.ticker.clockSide} options={[{ value: "left", label: "Left" }, { value: "right", label: "Right" }]} onChange={(v) => mutate((d) => { d.ticker.clockSide = v; })} />
+                      </div>
+                    )}
+                  </>
                 )}
 
                 <div className="sub-card">
