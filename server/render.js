@@ -228,7 +228,7 @@ export const DEFAULT_SETTINGS = {
     clockSide: "left",
   },
   ticker2: {
-    enabled: false,
+    enabled: true,
     text: "SECOND TICKER: Add another headline strip here",
     label: "UPDATE",
     showLabel: true,
@@ -309,7 +309,7 @@ export function normalizeSettings(raw) {
       clockSide: t.clockSide === "right" ? "right" : "left",
     },
     ticker2: {
-      enabled: bool(t2.enabled, false),
+      enabled: bool(t2.enabled, true),
       text: str(t2.text, d.ticker2.text, 320),
       label: str(t2.label, d.ticker2.label, 16).trim(),
       showLabel: bool(t2.showLabel, true),

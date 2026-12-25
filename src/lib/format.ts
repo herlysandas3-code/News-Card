@@ -39,7 +39,7 @@ export function createBlankSettings(channelName = "Metro News 24"): ProjectSetti
       clockSide: "left",
     },
     ticker2: {
-      enabled: false,
+      enabled: true,
       text: "SECOND TICKER: Add another headline strip here",
       label: "UPDATE",
       showLabel: true,
